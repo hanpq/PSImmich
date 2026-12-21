@@ -1,4 +1,4 @@
-﻿function Get-IMServer
+function Get-IMServer
 {
     <#
     .SYNOPSIS
@@ -30,7 +30,11 @@
         Returns system configuration as raw JSON instead of PowerShell object.
         Only valid with AppliedSystemConfiguration or DefaultSystemConfiguration.
     .PARAMETER StorageTemplateOptions
-        Retrieves available storage template options.
+        Retrieves available storage template options and presets. Requires admin configuration read permission.
+    .PARAMETER ConfigurationFields
+        Retrieves effective admin configuration values, their sources and whether each field is editable.
+    .PARAMETER StorageTemplate
+        Renders an example path for the specified storage template. Requires admin configuration update permission.
     .PARAMETER Storage
         Retrieves server storage information and usage.
     .PARAMETER MediaTypes
@@ -122,6 +126,15 @@
         [switch]
         $StorageTemplateOptions,
 
+        [Parameter(Mandatory, ParameterSetName = 'configurationfields')]
+        [switch]
+        $ConfigurationFields,
+
+        [Parameter(Mandatory, ParameterSetName = 'storagetemplatepreview')]
+        [ValidateNotNullOrEmpty()]
+        [string]
+        $StorageTemplate,
+
         [Parameter(ParameterSetName = 'storage')]
         [switch]
         $Storage,
@@ -211,7 +224,15 @@
         }
         'storagetemplateoptions'
         {
-            Invoke-ImmichApiGetStorageTemplateOptions -ImmichSession:$Session
+            Invoke-ImmichApiGetAdminStorageTemplateOptions -ImmichSession:$Session
+        }
+        'configurationfields'
+        {
+            Invoke-ImmichApiGetAdminConfigFields -ImmichSession:$Session
+        }
+        'storagetemplatepreview'
+        {
+            Invoke-ImmichApiPreviewStorageTemplate -Body @{ template = $StorageTemplate } -ImmichSession:$Session
         }
         'storage'
         {

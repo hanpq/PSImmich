@@ -8521,9 +8521,9 @@ InModuleScope $ProjectName {
         }
         Context '-StorageTemplateOptions' {
             It 'Should get storage template options through the generated wrapper' {
-                Mock Invoke-ImmichApiGetStorageTemplateOptions -ModuleName PSImmich { return [pscustomobject]@{ dayOptions = @() } }
+                Mock Invoke-ImmichApiGetAdminStorageTemplateOptions -ModuleName PSImmich { return [pscustomobject]@{ dayOptions = @() } }
                 Get-IMServer -StorageTemplateOptions
-                Should -Invoke Invoke-ImmichApiGetStorageTemplateOptions -ModuleName PSImmich -Times 1 -Exactly -Scope It
+                Should -Invoke Invoke-ImmichApiGetAdminStorageTemplateOptions -ModuleName PSImmich -Times 1 -Exactly -Scope It
             }
         }
         Context '-APKLinks' {
