@@ -111,8 +111,10 @@ Capture console output separately. In the current implementation:
 - Parameter comparison is limited to names, required flags, direct types and
   descriptions. It does not establish request/response contract parity.
 
-Independently enumerate valid HTTP methods under `paths`. Use `METHOD /path`
-as the endpoint key; do not count path-item metadata as operations. Record raw
+Independently enumerate all eight OpenAPI HTTP methods under `paths`: `get`,
+`put`, `post`, `delete`, `options`, `head`, `patch` and `trace`. Do not assume
+the generator or coverage tool includes uncommon methods such as `OPTIONS`.
+Use `METHOD /path` as the endpoint key; do not count path-item metadata as operations. Record raw
 added, physically removed, common, and deprecated operations separately.
 An endpoint can be deprecated yet still present and usable.
 
@@ -204,6 +206,14 @@ For every changed **and unchanged** endpoint used by the module:
 2. Resolve `$ref` transitively, including nested objects, arrays, `allOf`,
    `oneOf` and `anyOf`. Compare added/removed schemas and properties, `required`,
    enums, formats, bounds, defaults, nullability and read/write-only rules.
+   Check the OpenAPI dialect too: 3.1 represents nullable types with unions
+   rather than 3.0's `nullable`. Verify nullable numeric/date values preserve
+   null instead of becoming zero or a sentinel date, and choose numeric types
+   that represent the schema's bounds even when `format: int64` is absent.
+   Optional response scalars also need an absent-value representation even
+   when the wire schema forbids explicit null. Test omitted properties as well
+   as explicit false/zero/dates; do not make array elements nullable merely
+   because the array property is optional.
 3. Map changes to `[ApiParameter]` attributes, `ValidateSet`/validation,
    parameter sets, paging, body construction, upload/download handling,
    returned types, format views and comment-based help.
@@ -240,6 +250,12 @@ upgrade commit or a commit per file. For each batch:
    while its tests fail; record unrelated baseline failures explicitly.
 4. Stage only that batch's files/hunks and create a meaningful Conventional
    Commit on the upgrade branch before starting the next batch.
+   On Windows, verify new files with `git ls-files`; case-insensitive directory
+   lookup can hide a Git pathspec casing mismatch and leave a new cmdlet
+   untracked. Use the repository's tracked directory capitalization.
+   When splitting changes in `Public.Tests.ps1`, preserve complete Describe
+   contexts and their BeforeAll setup. Parse the staged snapshot, not only the
+   working copy; filtered zero-context patches can misplace insertions.
 5. Record the commit, exact validation results and remaining work in the
    assessment/handoff.
 

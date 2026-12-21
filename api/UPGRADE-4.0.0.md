@@ -2,7 +2,10 @@
 
 ## Status and inputs
 
-Implementation in progress; no claim of complete contract or live parity.
+Ready for maintainer review: implementation and local contract verification
+are complete within the approved scope. Final full local verification and an
+approved safe live selection passed. Live validation is limited to the
+selection below; remote platform-matrix results are still pending.
 
 | Input | Evidence |
 | --- | --- |
@@ -47,23 +50,74 @@ Implementation in progress; no claim of complete contract or live parity.
   5 modified; the console also classifies newly deprecated storage-template
   options as removed even though it remains in the target.
 
-## Ordered implementation backlog
+## Implementation outcomes and closure
 
-1. Support OpenAPI 3.1 nullable unions in generation and account for all valid
-   HTTP methods; regenerate exact 4.0.0 routes/DTOs and test generated output.
-2. Verify PUT-to-PATCH migrations and affected request DTOs; preserve public
-   UX, explicit/default sessions, false/zero/null and output shapes.
-3. Address release-guide changes: strict person birth dates, removed upload
-   device identifiers, original media handling, cursor search, renamed library
-   jobs, nullable fields, non-empty passwords and shared-link upload defaults.
-4. Migrate deprecated storage-template options to its verified admin successor;
-   add configuration fields/template previews, Apprise and bulk-tag features.
-5. Review remaining contracts, validations, response/type/format handling,
-   permissions, tests and source REST calls. Update compatibility documentation
-   without claiming unverified full parity.
-6. Reconcile inventories and run full local verification. Obtain fresh approval
-   before each sequential live run against an authorized disposable 4.0.0 demo
-   server; report skipped scenarios and cleanup.
+- Generated transport/DTO support covers OpenAPI 3.1 nullable unions, nullable
+  references and array elements, nested tuple structures, large integer bounds
+  and binary request bodies, including explicitly empty bodies. All eight HTTP
+  methods are inventoried. The target generates 305 files and 401 DTO classes.
+- Optional scalar response properties now also preserve absence as null instead
+  of fabricating false, zero or `DateTime.MinValue`. This changes 192 optional
+  value-type properties without making required properties or array elements
+  optional. DTOs do not separately track omitted versus explicitly null values.
+- Existing functionality uses target PATCH routes, multipart upload fields,
+  invariant person birth dates, cursor-based search and target timeline/queue
+  filters. Unsupported legacy upload options fail explicitly.
+- Server configuration field discovery, storage-template previews, Apprise
+  discovery/test delivery and asset-tag association query/removal are exposed.
+- The final source-contract review corrected additional null-coercion,
+  fractional-coordinate, people-pagination and album-user WhatIf defects.
+  The maintainer approved full administrator output for `Get-IMUser -Me`,
+  optional/null workflow names and correcting `Copy-IMAssetInfo` to use
+  `favorite`, not the unsupported `metadata` field.
+
+Verification means the cmdlet's supported public mappings, output and behavior
+have been reviewed against the target and exercised by non-generated tests. It
+does not mean every optional API field has a dedicated PowerShell parameter or
+that every command has been exercised against the live server.
+
+### Coverage reconciliation
+
+- Target: **302 operations**, including **11 deprecated**.
+- Maintainer-approved exact target exclusions: **106**; eligible: **196**.
+- Static references: **194/196 (98.98%)**, all classified `Tested` by the
+  coverage tool; **191/191 eligible nondeprecated operations** are wired.
+- The two intentionally unwired operations are deprecated
+  `searchLargeAssets` and `getStorageTemplateOptions`; their public behavior
+  moves to the verified replacements below.
+- Contract dispositions: **196/196 eligible verified**, **106 excluded**,
+  **0 missing**, **0 needs-change**, **0 blocked** and **0 unreviewed**.
+  The verified total includes the two tested deprecated-route migrations,
+  not direct invocation of those deprecated endpoints.
+- All **15 removed-route rows** are resolved. Schema inventory: **27 added,
+  133 changed, 3 removed**; generated DTO/route consistency checks pass.
+
+Static `Tested` is only a source/test-reference classification, not a contract
+review result. The target ledger records the latter separately.
+
+### Deprecated routes and removed routes
+
+| Old operation | Decision and behavior |
+| --- | --- |
+| `getStorageTemplateOptions` | `Get-IMServer -StorageTemplateOptions` now calls `getAdminStorageTemplateOptions` (`GET /admin/config/storage-template`), preserving presets. Permission changes from `systemConfig.read` to `adminConfig.read`; preview requires `adminConfig.update`. |
+| `searchLargeAssets` | `Get-IMTopLargestAsset` uses `searchAssets`, positive file size, non-hidden visibility, descending `fileSizeInBytes` and the requested Size. It returns asset objects, not the search envelope; ID is now the deterministic tie-breaker. |
+| `getServerConfig`, `getServerFeatures` | Retained: the target still contains them, and no verified replacement preserves their existing flattened public output. |
+| `runQueueCommandLegacy` | Retained for start and failed-only clearing. There is no verified modern start replacement; `emptyQueue(failed=true)` also clears pending jobs, which is not equivalent. |
+
+Fifteen baseline routes are physically absent. Ten have public callers and
+target PATCH successors; the other five had no public caller and their obsolete
+generated functions are removed. Successor scope remains explicit in the
+[removed-operation ledger](UPGRADE-4.0.0-removed.csv).
+
+### Spec/release-guide discrepancy
+
+The migration guide names `LibraryOfflineAssets`, but the immutable target
+`JobName` enum still contains `LibraryRemoveAsset`, not `LibraryOfflineAssets`.
+The actual additions are `AssetUploadCleanup`, `AssetUploadCleanupQueueAll` and
+`SendApprise`; removals are `LibraryScanAssetsQueueAll` and `LibrarySyncAssets`.
+The target spec governs generated enum validation. The permission enum is
+unchanged from 3.4.0; its regression now reads the explicitly selected 4.0.0
+target.
 
 ## Validation and batch history
 
@@ -73,16 +127,106 @@ Implementation in progress; no claim of complete contract or live parity.
   completed with the method-inventory limitation above.
 - Recursive local/upstream comparison and independent endpoint/schema inventory:
   passed; generated the linked ledgers.
-- Syntax and PSScriptAnalyzer checks for the seven parent-owned public
-  configuration, notification and tag commands: passed.
-- All four required live-test variables are set (names checked only).
-  Maintainer approved one safe, sequential integration run; the authorized
-  demo's version was checked and is `4.0.0`. No live mutations have run yet.
-  Full integration is not approved: existing settings/account/maintenance tests
-  may touch pre-existing server state. Select audited disposable/read-only
-  scenarios and report all skips.
-- Build, unit, infrastructure and live test-suite validation: pending.
-- Implementation commits: pending.
+- `.\tools\New-ImmichApiLayer.ps1 -SpecPath .\api\api.4.0.0.json -Check`:
+  passed, 305 generated files current, including the optional-scalar correction.
+- `.\build.ps1 -Task Build`: passed.
+- `.\build.ps1 -Task Test -TestSuite Module -Tag 'Get-IMServer','Get-IMAppriseTag','Send-IMTestMessage','Get-IMTag','New-IMTag','Set-IMTag','Remove-IMTag'`:
+  passed, 114 tests.
+- `.\build.ps1 -Task Test -TestSuite Module`: initial complete run passed,
+  4,853 tests, 0 failed, 1,221 skipped; source instruction coverage 94.59%
+  (4,460/4,715).
+- `.\build.ps1 -Task Test -TestSuite Infrastructure`: passed, 123 tests.
+- `.\build.ps1`: initial complete verification passed, 4,976 tests, 0 failed,
+  1,221 skipped, 94.59% source instruction coverage.
+- `.\build.ps1 -Task Test -TestSuite Module -Tag 'ImmichApiLayer','ImmichDtoLayer','Set-IMAsset','Set-IMMemory','Remove-IMUser'`:
+  passed after the optional-scalar correction and new request-body assertions:
+  1,309 selected, 1,309 passed, 0 failed.
+- `.\build.ps1 -Task Test -TestSuite Module -Tag 'Add-IMAlbumUser','New-IMAlbum','Set-IMAlbumUser','Copy-IMAssetInfo','Set-IMAsset','Set-IMAssetMetadata','New-IMLibrary','Get-IMMemory','Get-IMPerson','Search-IMAsset','New-IMSharedLink','Set-IMSharedLink','Get-IMUser','New-IMUser','Set-IMUser','New-IMWorkflow','Set-IMWorkflow','New-IMAPIKey','Set-IMMemory','Remove-IMUser'`:
+  passed after all public corrections, **371 selected/passed**, 0 failed.
+- Final `.\build.ps1` after all source/test changes and approved local commit
+  reconstruction: **5,020 passed, 0 failed, 1,221 skipped**, 0 unselected.
+  Source instruction coverage **94.70% (4,501/4,753)**. Includes the build,
+  full unit/QA suites and all 123 infrastructure tests.
+- Final `.\tools\Get-ImmichApiCoverage.ps1 -SpecPath .\api\api.4.0.0.json -OutputPath .\output\api-coverage.csv`:
+  302 total, 106 excluded, 194 statically tested and 2 intentionally unwired
+  deprecated operations, matching the reconciliation above.
+- Final generator `-Check`: passed, 305 files current.
+
+Local skips comprise 1,208 generated-wrapper QA exclusions, 3 Windows PowerShell
+Desktop-only cases on Core, 9 disabled maintenance cases and 1 pre-existing raw
+passthrough case. The NUnit report supplies no additional skip reason.
+
+The initial complete results are retained as batch history, not substituted
+for the final full run. Local execution uses PowerShell 7.7.1 on Windows.
+CI is configured for PowerShell 7 on Linux/macOS/Windows, Windows
+PowerShell 5.1, and a separate Linux infrastructure job. Those remote matrix
+jobs have not run for this unpushed branch.
+
+### Approved live evidence and limitations
+
+All four `PSIMMICH*` variables were checked by name only, and the authorized
+demo's server version was confirmed as exactly **4.0.0** before execution.
+The maintainer approved one safe sequential selection:
+
+```powershell
+.\build.ps1 -Task Test -TestSuite Integration -Tag 'Get-IMServer','Get-IMAppriseTag','Get-IMPasskey','New-IMTag','Get-IMTag','Set-IMTag','Remove-IMTag'
+```
+
+Result: **50 passed, 0 failed, 1 skipped**, with 633 unselected. The skipped case
+was passkey read-by-ID because no existing passkey was available; none was
+created. Server/configuration reads and nonmutating storage-template preview
+passed. Apprise discovery passed without sending notifications. Tag tests used
+disposable tags/assets, checked per-asset results and waited for associations
+to appear/disappear before cleanup. No cleanup error was reported.
+
+Public asset import was not exercised: disposable assets were uploaded through
+the generated multipart wrapper. No existing settings/assets/accounts were
+intentionally changed. Apprise test delivery, account/maintenance mutations,
+the later public-contract corrections and a complete integration suite were
+not exercised live. Fresh approval is required before any additional live run;
+the earlier approval is exhausted. Existing broad integration contexts that
+mutate pre-existing state are not authorized by this upgrade.
+
+### Committed batches
+
+| Commit | Outcome |
+| --- | --- |
+| `8bab1b4` | Verified upgrade inputs, target spec, scope and initial ledgers. |
+| `915344c` | Nullable responses, large counters, binary handling and exact target generation. |
+| `d598dc8` | Upload/search/update compatibility migrations and focused tests. |
+| `3e761fa` | Configuration field discovery and storage-template preview/options migration. |
+| `9bbe2d2` | Asset-tag association querying and bulk removal. |
+| `133cc3f` | Apprise discovery and ShouldProcess-protected test delivery. |
+| `1f90caa` | Track the Apprise discovery cmdlet omitted by a Windows pathspec casing mismatch. |
+| `f985ace` | Target-version passkey integration and plugin-trigger contract checks. |
+| `8115629` | Preserve absent optional response scalars without fabricated defaults. |
+| `4cbb80e` | Exact association/memory/account request-body, batching and session evidence. |
+| `ad64ee6` | Copy favorite state and explicitly reject unsupported metadata copying; corrected selection help and tests. |
+| `8fc3f33` | Preserve bounded fractional coordinates and require object-valued asset metadata. |
+| `3c75c60` | Preserve nullable album/search/shared-link/workflow requests and allow unnamed workflows. |
+| `5d7e0b4` | Retain complete current-user administrator output and nullable account quota/storage fields. |
+| `f2f374c` | Honor WhatIf for album-user additions and role changes. |
+| `ab2380c` | Require library ownership, retrieve all people pages and use invariant memory dates. |
+
+Release metadata and changelog are deliberately unchanged. Preserve individual
+Conventional Commits when merging so their user-facing subjects reach Release
+Please; do not squash away the feature/fix batches.
+
+### Remaining limitations and maintainer gates
+
+- The 106 exclusions remain full-API gaps, not implemented endpoints. No new
+  exclusions were added merely to hide unresolved implementation work.
+- Some existing client validation is intentionally less restrictive than the
+  server: UUIDv4-only constraints, memory years 1000-9999, a stack minimum of
+  two assets and library-array limits of 128 are not all enforced locally.
+  Invalid inputs can be rejected by the server; supported valid mappings are
+  covered. These pre-existing validation limitations are not new capabilities.
+- Complete live lifecycle validation and the remote platform matrix are not
+  claimed. The safe live run predates the final public fixes; those later
+  changes have local regression evidence only.
+- Maintainer next steps: review this branch and its individual commits,
+  create the PR manually, obtain CI/matrix results, authorize any further
+  disposable live testing, and control merge and subsequent release.
 
 ## Dated learning
 
@@ -91,6 +235,33 @@ operation. The coverage and generation tools hard-code only five methods,
 causing an incorrect total. Reconcile against all eight OpenAPI HTTP methods
 before reporting percentages; test nullable-union handling before regeneration.
 The inventory commands above provide the evidence.
+
+2026-12-21: nullable wire fields and optional response fields are separate
+concerns. Nonnullable but optional value types also fabricated defaults when
+omitted. Emit nullable scalar DTO properties for either case, preserving
+required fields and array element types. Generator consistency and 1,309
+focused tests, including omitted plugin enabled/notification readAt/duration
+regressions, passed.
+
+2026-12-21: Windows case-insensitive directory lookup allowed a new cmdlet to
+remain untracked after a differently cased pathspec. Stage the actual tracked
+domain capitalization and verify new paths with `git ls-files`; the Apprise
+cmdlet and new request-contract test file are now tracked, with no case-colliding
+tracked paths. This check is promoted into the upgrade workflow.
+
+2026-12-21: filtering zero-context patches from the central unit-test file
+misplaced additions relative to BeforeAll/Describe setup in six local commits.
+The maintainer explicitly approved reconstructing those six unpushed commits.
+Complete Describe contexts were then staged from parsed snapshots; every
+snapshot parsed and preserved nonselected contexts, and a byte-for-byte diff
+check confirmed the working files were unchanged. Final full verification
+passed 5,020 tests. Preserve test contexts and validate the index snapshot when
+splitting future batches; this guidance is promoted into the upgrade workflow.
+
+2026-12-21: integer `ValidateRange` bounds rounded fractional coordinate inputs
+before comparison, accepting values such as 90.01. Floating-point bounds
+(`-90.0/90.0`, `-180.0/180.0`) preserve geographic validation precision. The
+new fractional and just-outside-boundary regressions passed in the final suite.
 
 PR creation, review, merge, release preparation and publication remain with the
 maintainer. No push is authorized.
