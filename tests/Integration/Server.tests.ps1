@@ -117,10 +117,30 @@ Describe 'Server' -Tag 'Integration' {
             $Result | Should -Not -BeNullOrEmpty
         }
 
+        It 'Should expose configuration field sources and editability' {
+            $Result = @(Get-IMServer -ConfigurationFields)
+            $Result.Count | Should -BeGreaterThan 0
+            $Result[0].PSObject.Properties.Name | Should -Contain 'sources'
+            $Result[0].isEditable | Should -BeOfType ([bool])
+        }
+
+        It 'Should preview a storage template without changing configuration' {
+            $Result = Get-IMServer -StorageTemplate '{{y}}/{{filename}}'
+            $Result.preview | Should -Not -BeNullOrEmpty
+        }
+
         It -Name 'Should return storage information with -Storage' {
             $Result = Get-IMServer -Storage
             $Result.PSObject.Properties.Name | Should -Contain 'diskSize'
             $Result.PSObject.Properties.Name | Should -Contain 'diskAvailable'
+        }
+
+        Context 'Get-IMAppriseTag' -Tag 'Get-IMAppriseTag' {
+            It 'Returns Apprise availability and tags without sending notifications' {
+                $Result = Get-IMAppriseTag
+                $Result.enabled | Should -BeOfType ([bool])
+                $Result.PSObject.Properties.Name | Should -Contain 'tags'
+            }
         }
 
         It -Name 'Should return APK links with -APKLinks' {
