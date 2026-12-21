@@ -10683,6 +10683,25 @@ InModuleScope $ProjectName {
     }
 
     Describe 'Copy-IMAssetInfo' -Tag 'Unit', 'Copy-IMAssetInfo' {
+        It 'Should copy favorite state selectively and forward the explicit session' {
+            $ExpectedSession = [System.Runtime.Serialization.FormatterServices]::GetUninitializedObject([ImmichSession])
+            Copy-IMAssetInfo -SourceId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -TargetId '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Favorite -Session $ExpectedSession -Confirm:$false
+            Should -Invoke Invoke-ImmichApiCopyAsset -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $ImmichSession -eq $ExpectedSession -and $Body.favorite -eq $true -and
+                $Body.albums -eq $false -and $Body.sharedLinks -eq $false -and
+                $Body.sidecar -eq $false -and $Body.stack -eq $false -and
+                -not $Body.ContainsKey('metadata') -and $Body.Count -eq 7
+            }
+        }
+
+        It 'Should reject the unsupported Metadata switch even when explicitly false' {
+            { Copy-IMAssetInfo -SourceId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -TargetId '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Metadata -Confirm:$false } |
+                Should -Throw '*does not support copying asset metadata*'
+            { Copy-IMAssetInfo -SourceId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -TargetId '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Metadata:$false -Confirm:$false } |
+                Should -Throw '*does not support copying asset metadata*'
+            Should -Invoke Invoke-ImmichApiCopyAsset -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCopyAsset -ModuleName PSImmich {
                 return $null
@@ -10711,7 +10730,7 @@ InModuleScope $ProjectName {
                     SourceId    = '123e4567-e89b-12d3-a456-426614174000'
                     TargetId    = '987fcdeb-51a2-43d5-b789-123456789abc'
                     Albums      = $true
-                    Metadata    = $true
+                    Favorite    = $true
                     SharedLinks = $false
                     Sidecar     = $false
                     Stack       = $false
@@ -10723,7 +10742,7 @@ InModuleScope $ProjectName {
                     $Body.sourceId -eq $params.SourceId -and
                     $Body.targetId -eq $params.TargetId -and
                     $Body.albums -eq $params.Albums -and
-                    $Body.metadata -eq $params.Metadata
+                    $Body.favorite -eq $params.Favorite -and -not $Body.ContainsKey('metadata')
                 }
             }
         }
@@ -10753,7 +10772,7 @@ InModuleScope $ProjectName {
 
                 Should -Invoke Invoke-ImmichApiCopyAsset -Times 1 -Exactly -ModuleName PSImmich -ParameterFilter {
                     $Body.albums -eq $true -and
-                    $Body.metadata -eq $true -and
+                    $Body.favorite -eq $true -and
                     $Body.sharedLinks -eq $true -and
                     $Body.sidecar -eq $true -and
                     $Body.stack -eq $true
@@ -10777,14 +10796,14 @@ InModuleScope $ProjectName {
                     SourceId = '123e4567-e89b-12d3-a456-426614174000'
                     TargetId = '987fcdeb-51a2-43d5-b789-123456789abc'
                     Albums   = $true
-                    Metadata = $true
+                    Favorite = $true
                 }
 
                 Copy-IMAssetInfo @params
 
                 Should -Invoke Invoke-ImmichApiCopyAsset -Times 1 -Exactly -ModuleName PSImmich -ParameterFilter {
                     $Body.albums -eq $true -and
-                    $Body.metadata -eq $true -and
+                    $Body.favorite -eq $true -and
                     $Body.sharedLinks -eq $false -and
                     $Body.sidecar -eq $false -and
                     $Body.stack -eq $false
@@ -10802,7 +10821,7 @@ InModuleScope $ProjectName {
 
                 Should -Invoke Invoke-ImmichApiCopyAsset -Times 1 -Exactly -ModuleName PSImmich -ParameterFilter {
                     $Body.albums -eq $false -and
-                    $Body.metadata -eq $false -and
+                    $Body.favorite -eq $false -and
                     $Body.sharedLinks -eq $false -and
                     $Body.sidecar -eq $false -and
                     $Body.stack -eq $false

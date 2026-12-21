@@ -260,18 +260,9 @@ Describe 'Asset' -Tag 'Integration' {
             }
         }
 
-        It 'Should not copy albums when only metadata is requested' {
-            try
-            {
-                Set-IMAsset -Id $SourceAssetId -AddToAlbum $TestAlbum.id
-                Copy-IMAssetInfo -SourceId $SourceAssetId -TargetId $TargetAssetId -Metadata
-
-                (Get-IMAlbum -AlbumId $TestAlbum.id -IncludeAssets).assets.id | Should -Not -Contain $TargetAssetId
-            }
-            finally
-            {
-                Set-IMAsset -Id $SourceAssetId -RemoveFromAlbum $TestAlbum.id -ErrorAction SilentlyContinue
-            }
+        It 'Should reject unsupported metadata copying' {
+            { Copy-IMAssetInfo -SourceId $SourceAssetId -TargetId $TargetAssetId -Metadata } |
+                Should -Throw '*does not support copying asset metadata*'
         }
 
         It 'Should throw for a non-existent target ID' {
