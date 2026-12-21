@@ -3077,13 +3077,13 @@ InModuleScope $ProjectName {
         }
 
         It 'Should send one item per asset in the items array' {
-            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db', '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Key 'reviewed' -Value $true -Confirm:$false
+            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db', '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Key 'reviewed' -Value @{ approved = $true } -Confirm:$false
 
             Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                 @($Body.items).Count -eq 2 -and
                 $Body.items[0].assetId -eq 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -and
                 $Body.items[0].key -eq 'reviewed' -and
-                $Body.items[0].value -eq $true -and
+                $Body.items[0].value.approved -eq $true -and
                 $Body.items[1].assetId -eq '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b'
             }
         }
@@ -3098,7 +3098,7 @@ InModuleScope $ProjectName {
 
         It 'Should batch pipeline input into a single request' {
             [pscustomobject]@{ id = 'bde7ceba-f301-4e9e-87a2-163937a2a3db' }, [pscustomobject]@{ id = '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' } |
-                Set-IMAssetMetadata -Key 'reviewed' -Value $true -Confirm:$false
+                Set-IMAssetMetadata -Key 'reviewed' -Value @{ approved = $true } -Confirm:$false
 
             Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                 @($Body.items).Count -eq 2
@@ -3106,13 +3106,31 @@ InModuleScope $ProjectName {
         }
 
         It 'Should not call the API with -WhatIf' {
-            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Key 'reviewed' -Value $true -WhatIf
+            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Key 'reviewed' -Value @{ approved = $true } -WhatIf
 
             Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Times 0 -Exactly -Scope It
         }
 
         It 'Should reject an invalid GUID' {
-            { Set-IMAssetMetadata -Id 'not-a-guid' -Key 'reviewed' -Value $true -Confirm:$false } | Should -Throw
+            { Set-IMAssetMetadata -Id 'not-a-guid' -Key 'reviewed' -Value @{ approved = $true } -Confirm:$false } | Should -Throw
+        }
+
+        It 'Should accept a PSCustomObject metadata value' {
+            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Key 'reviewed' -Value ([pscustomobject]@{ approved = $false; note = $null }) -Confirm:$false
+            Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.items[0].value.approved -eq $false -and $null -eq $Body.items[0].value.note
+            }
+        }
+
+        It 'Should reject a non-object metadata value: <Label>' -ForEach @(
+            @{ Label = 'null'; Value = $null }
+            @{ Label = 'boolean'; Value = $true }
+            @{ Label = 'string'; Value = 'text' }
+            @{ Label = 'number'; Value = 1 }
+            @{ Label = 'array'; Value = @(@{ note = 'one' }, @{ note = 'two' }) }
+        ) {
+            { Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Key 'reviewed' -Value $Value -Confirm:$false } | Should -Throw
+            Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Exactly 0 -Scope It
         }
     }
 
@@ -3270,7 +3288,29 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMAsset' -Tag 'Unit', 'Set-IMAsset' {
+        It 'Should preserve fractional coordinates in single and bulk updates' {
+            Mock ConvertTo-ApiParameters -ModuleName PSImmich {
+                & $OriginalApiParameterConverter -BoundParameters $BoundParameters -CmdletName $CmdletName
+            }
+            Set-IMAsset -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Latitude 40.7128 -Longitude -74.006 -Description 'Location' -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateAsset -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.latitude -eq 40.7128 -and $Body.longitude -eq -74.006
+            }
+            Set-IMAsset -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db', '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Latitude -33.8688 -Longitude 151.2093 -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateAssets -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ids.Count -eq 2 -and $Body.latitude -eq -33.8688 -and $Body.longitude -eq 151.2093
+            }
+        }
+
+        It 'Should reject coordinates outside their geographic bounds' {
+            { Set-IMAsset -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Latitude 90.01 -Confirm:$false } | Should -Throw
+            { Set-IMAsset -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Longitude -180.01 -Confirm:$false } | Should -Throw
+            Should -Invoke Invoke-ImmichApiUpdateAsset -ModuleName PSImmich -Exactly 0 -Scope It
+            Should -Invoke Invoke-ImmichApiUpdateAssets -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
+            $OriginalApiParameterConverter = (Get-Command ConvertTo-ApiParameters -Module PSImmich).ScriptBlock
             Mock ConvertTo-ApiParameters { return @{} } -ModuleName PSImmich
             Mock InvokeImmichRestMethod { return @{ Status = 'Success' } } -ModuleName PSImmich
             Mock Invoke-ImmichApiUpdateAsset { return @{ Status = 'Success' } } -ModuleName PSImmich

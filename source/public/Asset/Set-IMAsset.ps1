@@ -15,9 +15,9 @@
     .PARAMETER IsFavorite
         Specifies whether the asset should be marked as a favorite.
     .PARAMETER Latitude
-        The latitude coordinate for the asset's location.
+        The latitude coordinate for the asset's location, including fractional degrees, between -90 and 90.
     .PARAMETER Longitude
-        The longitude coordinate for the asset's location.
+        The longitude coordinate for the asset's location, including fractional degrees, between -180 and 180.
     .PARAMETER Description
         A description or caption for the asset. Use $null to clear it.
     .PARAMETER AddToAlbum
@@ -82,13 +82,15 @@
         [Parameter(ParameterSetName = 'batch')]
         [Parameter(ParameterSetName = 'id')]
         [ApiParameter('latitude')]
-        [Int32]
+        [ValidateRange(-90.0, 90.0)]
+        [double]
         $Latitude,
 
         [Parameter(ParameterSetName = 'batch')]
         [Parameter(ParameterSetName = 'id')]
         [ApiParameter('longitude')]
-        [int32]
+        [ValidateRange(-180.0, 180.0)]
+        [double]
         $Longitude,
 
         [Parameter(ParameterSetName = 'id')]
