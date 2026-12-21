@@ -700,6 +700,14 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMAlbum' -Tag 'Unit', 'New-IMAlbum' {
+        It 'Should preserve an explicitly null description and reject a non-string value' {
+            New-IMAlbum -AlbumName 'Nullable album' -Description $null | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateAlbum -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('description') -and $null -eq $Body.description
+            }
+            { New-IMAlbum -AlbumName 'Invalid' -Description @{ note = 'invalid' } } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateAlbum {
                 return [PSCustomObject]@{
@@ -7942,6 +7950,41 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Search-IMAsset' -Tag 'Unit', 'Search-IMAsset' {
+        It 'Should preserve nullable equality filters in <Mode> search' -ForEach @(
+            @{ Mode = 'metadata'; SmartMode = $false }
+            @{ Mode = 'smart'; SmartMode = $true }
+        ) {
+            $Arguments = @{
+                City = $null; Country = $null; State = $null; Make = $null
+                Model = $null; LensModel = $null; LibraryId = $null; Rating = $null
+            }
+            if ($SmartMode) { $Arguments.Smart = $true; $Arguments.Query = 'photos' }
+            Search-IMAsset @Arguments | Out-Null
+            $Wrapper = if ($SmartMode) { 'Invoke-ImmichApiSearchSmart' } else { 'Invoke-ImmichApiSearchAssets' }
+            Should -Invoke $Wrapper -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.filter.city.ContainsKey('eq') -and $null -eq $Body.filter.city.eq -and
+                $Body.filter.country.ContainsKey('eq') -and $null -eq $Body.filter.country.eq -and
+                $Body.filter.state.ContainsKey('eq') -and $null -eq $Body.filter.state.eq -and
+                $Body.filter.make.ContainsKey('eq') -and $null -eq $Body.filter.make.eq -and
+                $Body.filter.model.ContainsKey('eq') -and $null -eq $Body.filter.model.eq -and
+                $Body.filter.lensModel.ContainsKey('eq') -and $null -eq $Body.filter.lensModel.eq -and
+                $Body.filter.libraryId.ContainsKey('eq') -and $null -eq $Body.filter.libraryId.eq -and
+                $Body.filter.rating.ContainsKey('eq') -and $null -eq $Body.filter.rating.eq
+            }
+        }
+
+        It 'Should preserve zero rating and reject invalid nullable filters before searching' {
+            Search-IMAsset -Rating 0 | Out-Null
+            Should -Invoke Invoke-ImmichApiSearchAssets -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.filter.rating.ContainsKey('eq') -and $Body.filter.rating.eq -eq 0
+            }
+            { Search-IMAsset -City @{ invalid = $true } } | Should -Throw '*string or null*'
+            { Search-IMAsset -LibraryId 'invalid' } | Should -Throw '*GUID or null*'
+            { Search-IMAsset -Rating 6 } | Should -Throw
+            Should -Invoke Invoke-ImmichApiSearchAssets -ModuleName PSImmich -Exactly 1 -Scope It
+            Should -Invoke Invoke-ImmichApiSearchSmart -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiSearchAssets -ModuleName PSImmich {
                 return [PSCustomObject]@{
@@ -8932,6 +8975,15 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMSharedLink' -Tag 'Unit', 'New-IMSharedLink' {
+        It 'Should preserve an explicitly null description and expiration' {
+            New-IMSharedLink -AssetId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Description $null -ExpiresAt $null | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateSharedLink -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('description') -and $null -eq $Body.description -and
+                $Body.ContainsKey('expiresAt') -and $null -eq $Body.expiresAt
+            }
+            { New-IMSharedLink -AssetId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Description @{} } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateSharedLink -ModuleName PSImmich {
                 [pscustomobject]@{ id = 'new-link'; key = 'new-share-key'; type = $Body.type; description = $Body.description }
@@ -9058,6 +9110,18 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMSharedLink' -Tag 'Unit', 'Set-IMSharedLink' {
+        It 'Should clear description and expiration without enabling upload or download' {
+            'bde7ceba-f301-4e9e-87a2-163937a2a3db' |
+                Set-IMSharedLink -Description $null -ExpiresAt $null -AllowUpload:$false -AllowDownload:$false -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateSharedLink -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('description') -and $null -eq $Body.description -and
+                $Body.ContainsKey('expiresAt') -and $null -eq $Body.expiresAt -and
+                $Body.ContainsKey('allowUpload') -and $Body.allowUpload -eq $false -and
+                $Body.ContainsKey('allowDownload') -and $Body.allowDownload -eq $false
+            }
+            { Set-IMSharedLink -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Description @{} -Confirm:$false } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiUpdateSharedLink -ModuleName PSImmich {
                 [pscustomobject]@{ id = $Id; key = 'share-key-123'; description = $Body.description }
@@ -10145,6 +10209,23 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMWorkflow' -Tag 'Unit', 'New-IMWorkflow' {
+        It 'Should omit an unbound name when creating an unnamed workflow' {
+            New-IMWorkflow -Trigger AssetCreate | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateWorkflow -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                -not $Body.ContainsKey('name') -and -not $Body.ContainsKey('description') -and
+                $Body.trigger -eq 'AssetCreate' -and $Body.enabled -eq $true
+            }
+        }
+
+        It 'Should preserve explicitly null workflow names and descriptions' {
+            New-IMWorkflow -Trigger AssetTagged -Name $null -Description $null -Enabled:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateWorkflow -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('name') -and $null -eq $Body.name -and
+                $Body.ContainsKey('description') -and $null -eq $Body.description -and $Body.enabled -eq $false
+            }
+            { New-IMWorkflow -Trigger AssetCreate -Name @{} } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateWorkflow -ModuleName PSImmich {
                 return [pscustomobject]@{ id = '123e4567-e89b-12d3-a456-426614174000'; name = $Body.name; trigger = $Body.trigger; enabled = $Body.enabled; logging = $false; steps = @() }
@@ -10201,9 +10282,9 @@ InModuleScope $ProjectName {
         }
 
         Context 'Parameter validation' {
-            It 'Should require Name and Trigger' {
+            It 'Should require Trigger but allow an omitted Name' {
                 $command = Get-Command New-IMWorkflow
-                $command.Parameters['Name'].Attributes.Where({ $_ -is [Parameter] }).Mandatory | Should -Contain $true
+                $command.Parameters['Name'].Attributes.Where({ $_ -is [Parameter] }).Mandatory | Should -Not -Contain $true
                 $command.Parameters['Trigger'].Attributes.Where({ $_ -is [Parameter] }).Mandatory | Should -Contain $true
             }
 
@@ -10213,6 +10294,17 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMWorkflow' -Tag 'Unit', 'Set-IMWorkflow' {
+        It 'Should clear workflow names and descriptions while preserving false flags' {
+            'bde7ceba-f301-4e9e-87a2-163937a2a3db' |
+                Set-IMWorkflow -Name $null -Description $null -Enabled:$false -Logging:$false -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateWorkflow -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('name') -and $null -eq $Body.name -and
+                $Body.ContainsKey('description') -and $null -eq $Body.description -and
+                $Body.enabled -eq $false -and $Body.logging -eq $false
+            }
+            { Set-IMWorkflow -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Description @{} -Confirm:$false } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiUpdateWorkflow -ModuleName PSImmich {
                 return [pscustomobject]@{ id = $Id; name = 'Updated'; trigger = 'AssetCreate'; enabled = $true; logging = $false; steps = @() }
