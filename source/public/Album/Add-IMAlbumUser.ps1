@@ -73,7 +73,10 @@
 
     end
     {
-        Invoke-ImmichApiAddUsersToAlbum -Id $AlbumId -Body $BodyParameters -ImmichSession $Session
+        if ($PSCmdlet.ShouldProcess($AlbumId, 'Add album users'))
+        {
+            Invoke-ImmichApiAddUsersToAlbum -Id $AlbumId -Body $BodyParameters -ImmichSession $Session
+        }
     }
 }
 #endregion

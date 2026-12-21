@@ -440,6 +440,11 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Add-IMAlbumUser' -Tag 'Unit', 'Add-IMAlbumUser' {
+        It 'Should not add album users with WhatIf' {
+            Add-IMAlbumUser -AlbumId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -UserId '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -WhatIf
+            Should -Invoke Invoke-ImmichApiAddUsersToAlbum -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiAddUsersToAlbum -ModuleName PSImmich { return @{success = $true } }
         }
@@ -1099,6 +1104,12 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMAlbumUser' -Tag 'Unit', 'Set-IMAlbumUser' {
+        It 'Should not update album roles with WhatIf' {
+            '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' |
+                Set-IMAlbumUser -AlbumId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Role editor -WhatIf
+            Should -Invoke Invoke-ImmichApiUpdateAlbumUser -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiUpdateAlbumUser { return $null } -ModuleName PSImmich
         }

@@ -58,7 +58,10 @@
         $BodyParameters = @{ role = $Role }
 
         $UserId | ForEach-Object {
-            Invoke-ImmichApiUpdateAlbumUser -Id $AlbumId -UserId $PSItem -Body $BodyParameters -ImmichSession $Session
+            if ($PSCmdlet.ShouldProcess("Album $AlbumId user $PSItem", 'Update album role'))
+            {
+                Invoke-ImmichApiUpdateAlbumUser -Id $AlbumId -UserId $PSItem -Body $BodyParameters -ImmichSession $Session
+            }
         }
     }
 }
