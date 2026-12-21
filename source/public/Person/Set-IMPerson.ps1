@@ -10,7 +10,7 @@
     .PARAMETER Id
         Person ID to update.
     .PARAMETER BirthDate
-        Person's birth date.
+        Person's birth date, sent as a calendar date (YYYY-MM-DD). Use $null to clear it.
     .PARAMETER FaceAssetId
         Asset ID to use as person's face thumbnail.
     .PARAMETER IsHidden
@@ -18,7 +18,7 @@
     .PARAMETER Name
         Display name for the person.
     .PARAMETER Color
-        Avatar color for the person. One of: primary, pink, red, yellow, blue, green, purple, orange, gray, amber.
+        Hex color for the person (3, 4, 6 or 8 hex digits, optionally prefixed with #). Use $null to clear it.
     .PARAMETER IsFavorite
         Defines if the person is marked as favorite
     .EXAMPLE
@@ -40,13 +40,14 @@
 
         [Parameter()]
         [ApiParameter('birthDate')]
-        [datetime]
+        [AllowNull()]
+        [Nullable[datetime]]
         $BirthDate,
 
         [Parameter()]
-        [ApiParameter('avatarColor')]
-        [ValidateSet('primary', 'pink', 'red', 'yellow', 'blue', 'green', 'purple', 'orange', 'gray', 'amber')]
-        [string]
+        [ApiParameter('color')]
+        [AllowNull()]
+        [object]
         $Color,
 
         [Parameter()]
@@ -67,13 +68,19 @@
 
         [Parameter()]
         [ApiParameter('name')]
-        [string]
+        [AllowNull()]
+        [object]
         $Name
 
     )
 
     begin
     {
+        if ($PSBoundParameters.ContainsKey('Color') -and $null -ne $Color -and
+            [string]$Color -notmatch '^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$')
+        {
+            throw '-Color must be a hexadecimal color or $null.'
+        }
         $ObjectArray = [array]@()
     }
 
@@ -83,10 +90,12 @@
             $CurrentID = $PSItem
             $BodyParameters = @{}
             $BodyParameters += ConvertTo-ApiParameters -BoundParameters $PSBoundParameters -CmdletName $MyInvocation.MyCommand.Name
-            if ($PSBoundParameters.ContainsKey('BirthDate'))
+            if ($PSBoundParameters.ContainsKey('Name') -and $null -ne $Name) { $BodyParameters.name = [string]$Name }
+            if ($PSBoundParameters.ContainsKey('Color') -and $null -ne $Color) { $BodyParameters.color = [string]$Color }
+            if ($PSBoundParameters.ContainsKey('BirthDate') -and $null -ne $BirthDate)
             {
                 # Date-only value: a serialized DateTime is shifted to UTC and can land on the previous day.
-                $BodyParameters.birthDate = $BirthDate.ToString('yyyy-MM-dd')
+                $BodyParameters.birthDate = $BirthDate.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
             }
             $BodyParameters.id = $CurrentID
             $ObjectArray += $BodyParameters
@@ -95,7 +104,7 @@
 
     end
     {
-        if ($PSCmdlet.ShouldProcess(($ObjectArray.id -join ','), 'PUT'))
+        if ($PSCmdlet.ShouldProcess(($ObjectArray.id -join ','), 'Update'))
         {
             $BodyResult = @{
                 people = $ObjectArray

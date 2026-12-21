@@ -14,7 +14,7 @@
     .PARAMETER AllowDownload
         Permits downloading assets through the shared link.
     .PARAMETER AllowUpload
-        Permits uploading assets through the shared link.
+        Permits uploading assets through the shared link. Uploads are disabled by default.
     .PARAMETER Description
         Description text for the shared link.
     .PARAMETER ExpiresAt

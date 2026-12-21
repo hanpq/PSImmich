@@ -11,6 +11,8 @@
         Filter by album ID.
     .PARAMETER Bbox
         Bounding box filter (west,south,east,north) for asset coordinates.
+    .PARAMETER HasCoordinates
+        Filter to assets with coordinates ($true) or without coordinates ($false).
     .PARAMETER IsFavorite
         Filter by favorite status.
     .PARAMETER IsTrashed
@@ -34,7 +36,7 @@
     .PARAMETER Visibility
         Filter by visibility: archive, timeline, hidden, or locked.
     .PARAMETER WithCoordinates
-        Only include assets with coordinates.
+        Include location data in the response.
     .PARAMETER WithPartners
         Include assets from partners.
     .PARAMETER WithStacked
@@ -59,6 +61,10 @@
         [Parameter()]
         [string]
         $Bbox,
+
+        [Parameter()]
+        [bool]
+        $HasCoordinates,
 
         [Parameter()]
         [bool]
@@ -124,7 +130,7 @@
     )
 
     $ApiParams = @{ ImmichSession = $Session }
-    foreach ($Name in 'AlbumId', 'Bbox', 'IsFavorite', 'IsTrashed', 'Key', 'Order', 'OrderBy', 'PersonId', 'Slug', 'TagId', 'UserId', 'Visibility', 'WithCoordinates', 'WithPartners', 'WithStacked')
+    foreach ($Name in 'AlbumId', 'Bbox', 'HasCoordinates', 'IsFavorite', 'IsTrashed', 'Key', 'Order', 'OrderBy', 'PersonId', 'Slug', 'TagId', 'UserId', 'Visibility', 'WithCoordinates', 'WithPartners', 'WithStacked')
     {
         if ($PSBoundParameters.ContainsKey($Name))
         {

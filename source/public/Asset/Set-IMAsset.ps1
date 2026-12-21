@@ -19,7 +19,7 @@
     .PARAMETER Longitude
         The longitude coordinate for the asset's location.
     .PARAMETER Description
-        A description or caption for the asset.
+        A description or caption for the asset. Use $null to clear it.
     .PARAMETER AddToAlbum
         The UUID of an album to add the asset(s) to.
     .PARAMETER RemoveFromAlbum
@@ -93,7 +93,8 @@
 
         [Parameter(ParameterSetName = 'id')]
         [ApiParameter('description')]
-        [string]
+        [AllowNull()]
+        [object]
         $Description,
 
         [Parameter()]
@@ -126,6 +127,10 @@
 
     begin
     {
+        if ($PSBoundParameters.ContainsKey('Description') -and $null -ne $Description)
+        {
+            $PSBoundParameters.Description = [string]$Description
+        }
         switch ($PSCmdlet.ParameterSetName)
         {
             'batch'
@@ -157,7 +162,7 @@
             {
                 foreach ($object in $Id)
                 {
-                    if ($PSCmdlet.ShouldProcess($object, 'PUT'))
+                    if ($PSCmdlet.ShouldProcess($object, 'Update'))
                     {
                         Invoke-ImmichApiUpdateAsset -Id $object -Body $BodyParameters -ImmichSession $Session
                         if ($PSBoundParameters.ContainsKey('AddToAlbum'))
@@ -196,7 +201,7 @@
         {
             'batch'
             {
-                if ($PSCmdlet.ShouldProcess(($BodyParameters.ids -join ','), 'PUT'))
+                if ($PSCmdlet.ShouldProcess(($BodyParameters.ids -join ','), 'Update'))
                 {
                     Invoke-ImmichApiUpdateAssets -Body $BodyParameters -ImmichSession $Session
                     if ($PSBoundParameters.ContainsKey('AddToAlbum'))

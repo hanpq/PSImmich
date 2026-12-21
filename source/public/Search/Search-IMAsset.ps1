@@ -150,6 +150,7 @@ function Search-IMAsset
 
         [Parameter()]
         [ApiParameter('size')]
+        [ValidateRange(1, 1000)]
         [int]$Size,
 
         [Parameter()]
@@ -311,6 +312,11 @@ function Search-IMAsset
 
     $Body = @{}
     $Body += ConvertTo-ApiParameters -BoundParameters $PSBoundParameters -CmdletName $MyInvocation.MyCommand.Name
+    if (-not $Body.ContainsKey('filter'))
+    {
+        # An explicit filter selects the cursor-based API, including unfiltered searches.
+        $Body.filter = @{}
+    }
 
     if ($PSBoundParameters.ContainsKey('IsNotInAlbum'))
     {
@@ -323,13 +329,12 @@ function Search-IMAsset
 
     if ($Smart)
     {
-        # SmartSearchDto has no cursor in the 3.3.6 spec; paging still uses the deprecated page field.
         $Response = Invoke-ImmichApiSearchSmart -Body $Body -ImmichSession $Session
         $Response.assets.items | ForEach-Object { [AssetResponseDto]::new($PSItem) }
 
-        while ($Response.assets.nextPage)
+        while ($Response.assets.nextCursor)
         {
-            $Body.page = [int]$Response.assets.nextPage
+            $Body.cursor = $Response.assets.nextCursor
             $Response = Invoke-ImmichApiSearchSmart -Body $Body -ImmichSession $Session
             $Response.assets.items | ForEach-Object { [AssetResponseDto]::new($PSItem) }
         }

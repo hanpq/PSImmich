@@ -5,7 +5,7 @@
         Retrieves the largest assets from Immich
     .DESCRIPTION
         Gets the top largest assets by file size from your Immich library. This is a convenience
-        function that calls the large-assets search API without any filters to return the
+        function that uses metadata search ordered by file size to return the
         biggest files in your collection. Results include file size information and can be
         easily sorted or filtered as needed.
     .PARAMETER Session
@@ -25,7 +25,7 @@
 
         Gets the largest assets and sorts them by actual file size, showing the top 10.
     .NOTES
-        This cmdlet is a simplified interface to the large-assets search endpoint.
+        This cmdlet excludes hidden assets and files without a positive file size, like the legacy large-assets search.
         For more advanced filtering by date, location, type, etc., use the full search functionality available in other cmdlets.
         The results include full asset metadata including exifInfo.fileSizeInByte for precise size information.
     #>
@@ -42,6 +42,16 @@
         $Size = 100
     )
 
-    Invoke-ImmichApiSearchLargeAssets -Size $Size -ImmichSession $Session | ForEach-Object { [AssetResponseDto]::new($PSItem) }
+    $Body = @{
+        size = $Size
+        withExif = $true
+        filter = @{
+            fileSizeInBytes = @{ gt = 0 }
+            visibility = @{ ne = 'hidden' }
+        }
+        orderBy = @{ field = 'fileSizeInBytes'; direction = 'desc' }
+    }
+    $Response = Invoke-ImmichApiSearchAssets -Body $Body -ImmichSession $Session
+    $Response.assets.items | ForEach-Object { [AssetResponseDto]::new($PSItem) }
 }
 #endregion

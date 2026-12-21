@@ -18,9 +18,9 @@
     .PARAMETER MemoriesEnabled
         Should Memories enabled. Enabled by default
     .PARAMETER Name
-        Defines the name of the user
+        Defines the name of the user. Use $null to clear it.
     .PARAMETER Password
-        Defines the password for the user
+        Defines a non-empty password for the user. Omit to keep the current password.
     .PARAMETER QuotaSizeInBytes
         Defines quota for the user
     .PARAMETER ShouldChangePassword
@@ -51,11 +51,14 @@
 
         [Parameter()]
         [ApiParameter('name')]
-        [string]
+        [AllowNull()]
+        [object]
         $Name,
 
         [Parameter()]
         [ApiParameter('password')]
+        [ValidateNotNull()]
+        [ValidateScript({ $_.Length -gt 0 })]
         [securestring]
         $Password,
 
@@ -79,6 +82,7 @@
     {
         $BodyParameters = @{}
         $BodyParameters += (ConvertTo-ApiParameters -BoundParameters $PSBoundParameters -CmdletName $MyInvocation.MyCommand.Name)
+        if ($PSBoundParameters.ContainsKey('Name') -and $null -ne $Name) { $BodyParameters.name = [string]$Name }
     }
 
     process

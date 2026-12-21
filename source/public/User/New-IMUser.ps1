@@ -12,9 +12,9 @@
     .PARAMETER Notify
         Send notification to user about account creation. Enabled by default.
     .PARAMETER Name
-        Display name for the user account.
+        Display name for the user account. May be $null.
     .PARAMETER Password
-        Defines the password for the user
+        Defines a non-empty password for the user. May be omitted when the server supports OAuth-only accounts.
     .PARAMETER QuotaSizeInBytes
         Defines quota for the user
     .PARAMETER ShouldChangePassword
@@ -46,11 +46,14 @@
 
         [Parameter(Mandatory)]
         [ApiParameter('name')]
-        [string]
+        [AllowNull()]
+        [object]
         $Name,
 
-        [Parameter(Mandatory)]
+        [Parameter()]
         [ApiParameter('password')]
+        [ValidateNotNull()]
+        [ValidateScript({ $_.Length -gt 0 })]
         [securestring]
         $Password,
 
@@ -72,6 +75,7 @@
 
     $BodyParameters = @{}
     $BodyParameters += ConvertTo-ApiParameters -BoundParameters $PSBoundParameters -CmdletName $MyInvocation.MyCommand.Name
+    if ($null -ne $Name) { $BodyParameters.name = [string]$Name }
 
     Invoke-ImmichApiCreateUserAdmin -Body $BodyParameters -ImmichSession $Session | ForEach-Object { [UserAdminResponseDto]::new($PSItem) }
 
