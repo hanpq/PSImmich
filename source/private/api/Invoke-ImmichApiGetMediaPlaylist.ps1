@@ -8,7 +8,7 @@ function Invoke-ImmichApiGetMediaPlaylist
         [string]$Key,
         [Parameter(Mandatory)][string]$SessionId,
         [string]$Slug,
-        [Parameter(Mandatory)][int]$VariantIndex,
+        [Parameter(Mandatory)][long]$VariantIndex,
         [double]$XImmichHlsPos,
         [ImmichSession]$ImmichSession = $null
     )

@@ -23,20 +23,24 @@ BeforeDiscovery {
 
 Describe 'Asset' -Tag 'Integration' {
     # Intentionally excluded from live testing:
-    # Import-IMAsset, Remove-IMAsset and Restore-IMAsset only act on assets uploaded by the test itself. Each test
-    # permanently deletes what it imports, so the shared server is left as it was found.
+    # All mutations, including imports, edits and metadata refreshes, use disposable uploads.
+    # Pre-existing assets are used only by read-only tests.
     # Start-IMVideoTranscode: queues a transcode job on shared assets with no way to revert it.
     # Update-IMAssetThumbnail: regenerates thumbnails on shared assets with no way to revert it.
 
     BeforeAll {
+        $script:TempImportFiles = [System.Collections.Generic.List[string]]::new()
+        $script:ImportedAssetIds = [System.Collections.Generic.List[string]]::new()
+        $script:CreatedAlbumIds = [System.Collections.Generic.List[string]]::new()
+        $script:CreatedTagIds = [System.Collections.Generic.List[string]]::new()
+        . (Join-Path $PSScriptRoot 'Support\New-TestDisposableAsset.ps1')
         Connect-Immich -BaseURL $env:PSIMMICHURI -AccessToken $env:PSIMMICHAPIKEY
 
         $SourceAssetId = '025665c6-d874-46a2-bbc6-37250ddcb2eb'
         $SecondAssetId = '0d34e23c-8a4e-40a2-9c70-644eea8a9037'
-        $TargetAssetId = '0dcc5ecc-7033-4e42-b24e-1bfeac7bc84d'
         $OcrAssetId = '02e1a2f4-b88b-4eb1-9ec5-34accfb3155a'
         $MissingAssetId = '00000000-0000-4000-8000-000000000000'
-        $RunTag = if ($env:GITHUB_RUN_ID) { $env:GITHUB_RUN_ID } else { Get-Date -Format 'yyyyMMddHHmmss' }
+        $RunTag = "$($env:GITHUB_RUN_ID)-$([guid]::NewGuid().ToString('N'))"
 
         function Get-TestAssetMetadata
         {
@@ -44,24 +48,29 @@ Describe 'Asset' -Tag 'Integration' {
             & (Get-Module PSImmich) { param($Id) Invoke-ImmichApiGetAssetMetadata -Id $Id } $AssetId
         }
 
-        # Each call writes a uniquely named copy of the test image with a unique trailing marker,
-        # so the server never treats it as a duplicate of an earlier upload.
         function New-TestImportFile
         {
-            $Path = Join-Path ([System.IO.Path]::GetTempPath()) "psimtest-$([guid]::NewGuid().ToString('N')).png"
-            $Image = [System.IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'Immich.png'))
-            $Marker = [System.Text.Encoding]::ASCII.GetBytes("psimtest:$([guid]::NewGuid().ToString('N'))")
-            [System.IO.File]::WriteAllBytes($Path, [byte[]]($Image + $Marker))
-            $script:TempImportFiles.Add($Path)
-            Get-Item -LiteralPath $Path
+            New-TestAssetFile -FixturePath (Join-Path $PSScriptRoot 'Immich.png') -CreatedFiles $script:TempImportFiles
         }
 
-        $script:TempImportFiles = [System.Collections.Generic.List[string]]::new()
-        $script:ImportedAssetIds = [System.Collections.Generic.List[string]]::new()
+        function New-TestAsset
+        {
+            New-TestDisposableAsset -FixturePath (Join-Path $PSScriptRoot 'Immich.png') -CreatedAssetIds $script:ImportedAssetIds -CreatedFiles $script:TempImportFiles
+        }
     }
 
     AfterAll {
         $CleanupErrors = [System.Collections.Generic.List[string]]::new()
+        foreach ($Id in $script:CreatedAlbumIds)
+        {
+            try { Remove-IMAlbum -AlbumId $Id -Confirm:$false -ErrorAction Stop }
+            catch { $CleanupErrors.Add("Album '$Id': $($_.Exception.Message)") }
+        }
+        foreach ($Id in $script:CreatedTagIds)
+        {
+            try { Remove-IMTag -Id $Id -Confirm:$false -ErrorAction Stop }
+            catch { $CleanupErrors.Add("Tag '$Id': $($_.Exception.Message)") }
+        }
         foreach ($Id in $script:ImportedAssetIds)
         {
             try { Remove-IMAsset -Ids $Id -Force -Confirm:$false -ErrorAction Stop }
@@ -81,7 +90,7 @@ Describe 'Asset' -Tag 'Integration' {
     Context 'Get-IMAsset' -Tag 'Get-IMAsset' {
         It 'Should return an object with the expected properties for a single ID' {
             $Result = Get-IMAsset -Id $SourceAssetId
-            $ExpectedProperties = @('duplicateId', 'hasMetadata', 'isOffline', 'checksum', 'people', 'tags', 'livePhotoVideoId', 'exifInfo', 'duration', 'isTrashed', 'isArchived', 'isFavorite', 'updatedAt', 'localDateTime', 'fileModifiedAt', 'fileCreatedAt', 'thumbhash', 'resized', 'id', 'ownerId', 'owner', 'libraryId', 'type', 'originalPath', 'originalFileName', 'originalMimeType', 'stack', 'createdAt', 'visibility', 'width', 'height', 'isEdited')
+            $ExpectedProperties = @('duplicateId', 'hasMetadata', 'isOffline', 'checksum', 'people', 'tags', 'livePhotoVideoId', 'exifInfo', 'duration', 'isTrashed', 'isArchived', 'isFavorite', 'updatedAt', 'localDateTime', 'fileModifiedAt', 'fileCreatedAt', 'thumbhash', 'id', 'ownerId', 'owner', 'libraryId', 'type', 'originalPath', 'originalFileName', 'originalMimeType', 'stack', 'createdAt', 'visibility', 'width', 'height', 'isEdited')
             Compare-Object -ReferenceObject $ExpectedProperties -DifferenceObject $Result.PSObject.Properties.Name | Select-Object -ExpandProperty InputObject | Should -BeNullOrEmpty
         }
 
@@ -161,19 +170,13 @@ Describe 'Asset' -Tag 'Integration' {
 
     Context 'Set-IMAsset' -Tag 'Set-IMAsset' {
         BeforeAll {
+            $SourceAssetId = New-TestAsset
+            $SecondAssetId = New-TestAsset
             $AlbumName = "PSImmich-Asset-Test-$RunTag"
-            $TestAlbum = New-IMAlbum -AlbumName $AlbumName -Description 'Set-IMAsset integration test'
-            $TestTag = New-IMTag -Name "PSImmich-Asset-Test-$RunTag"
-            $OriginalAsset = Get-IMAsset -Id $SourceAssetId
-            $OriginalIsFavorite = [bool]$OriginalAsset.isFavorite
-        }
-
-        AfterAll {
-            Set-IMAsset -Id $SourceAssetId -IsFavorite:$OriginalIsFavorite -ErrorAction SilentlyContinue
-            Set-IMAsset -Id $SourceAssetId -RemoveFromAlbum $TestAlbum.id -ErrorAction SilentlyContinue
-            Set-IMAsset -Id $SecondAssetId -RemoveFromAlbum $TestAlbum.id -ErrorAction SilentlyContinue
-            Remove-IMAlbum -AlbumId $TestAlbum.id -Confirm:$false -ErrorAction SilentlyContinue
-            Remove-IMTag -Id $TestTag.id -Confirm:$false -ErrorAction SilentlyContinue
+            $TestAlbum = New-IMAlbum -AlbumName $AlbumName -Description 'Set-IMAsset integration test' -ErrorAction Stop
+            $script:CreatedAlbumIds.Add($TestAlbum.id)
+            $TestTag = New-IMTag -Name "PSImmich-Asset-Test-$RunTag" -ErrorAction Stop
+            $script:CreatedTagIds.Add($TestTag.id)
         }
 
         It 'Should add assets to an album' {
@@ -230,48 +233,28 @@ Describe 'Asset' -Tag 'Integration' {
 
     Context 'Copy-IMAssetInfo' -Tag 'Copy-IMAssetInfo' {
         BeforeAll {
+            $SourceAssetId = New-TestAsset
+            $TargetAssetId = New-TestAsset
             $AlbumName = "PSImmich-Copy-Asset-Info-$RunTag"
-            $TestAlbum = New-IMAlbum -AlbumName $AlbumName -Description 'Copy-IMAssetInfo integration test'
-        }
-
-        AfterAll {
-            Set-IMAsset -Id $SourceAssetId -RemoveFromAlbum $TestAlbum.id -ErrorAction SilentlyContinue
-            Set-IMAsset -Id $TargetAssetId -RemoveFromAlbum $TestAlbum.id -ErrorAction SilentlyContinue
-            Remove-IMAlbum -AlbumId $TestAlbum.id -Confirm:$false -ErrorAction SilentlyContinue
+            $TestAlbum = New-IMAlbum -AlbumName $AlbumName -Description 'Copy-IMAssetInfo integration test' -ErrorAction Stop
+            $script:CreatedAlbumIds.Add($TestAlbum.id)
         }
 
         It 'Should copy album associations from the source to the target asset with -Albums' {
-            try
-            {
-                Set-IMAsset -Id $SourceAssetId -AddToAlbum $TestAlbum.id
-                $Before = (Get-IMAlbum -AlbumId $TestAlbum.id -IncludeAssets).assets.id
-                $Before | Should -Contain $SourceAssetId
-                $Before | Should -Not -Contain $TargetAssetId
+            Set-IMAsset -Id $SourceAssetId -AddToAlbum $TestAlbum.id
+            $Before = (Get-IMAlbum -AlbumId $TestAlbum.id -IncludeAssets).assets.id
+            $Before | Should -Contain $SourceAssetId
+            $Before | Should -Not -Contain $TargetAssetId
 
-                Copy-IMAssetInfo -SourceId $SourceAssetId -TargetId $TargetAssetId -Albums
+            Copy-IMAssetInfo -SourceId $SourceAssetId -TargetId $TargetAssetId -Albums
 
-                $After = (Get-IMAlbum -AlbumId $TestAlbum.id -IncludeAssets).assets.id
-                $After | Should -Contain $TargetAssetId
-            }
-            finally
-            {
-                Set-IMAsset -Id $TargetAssetId -RemoveFromAlbum $TestAlbum.id -ErrorAction SilentlyContinue
-                Set-IMAsset -Id $SourceAssetId -RemoveFromAlbum $TestAlbum.id -ErrorAction SilentlyContinue
-            }
+            $After = (Get-IMAlbum -AlbumId $TestAlbum.id -IncludeAssets).assets.id
+            $After | Should -Contain $TargetAssetId
         }
 
-        It 'Should not copy albums when only metadata is requested' {
-            try
-            {
-                Set-IMAsset -Id $SourceAssetId -AddToAlbum $TestAlbum.id
-                Copy-IMAssetInfo -SourceId $SourceAssetId -TargetId $TargetAssetId -Metadata
-
-                (Get-IMAlbum -AlbumId $TestAlbum.id -IncludeAssets).assets.id | Should -Not -Contain $TargetAssetId
-            }
-            finally
-            {
-                Set-IMAsset -Id $SourceAssetId -RemoveFromAlbum $TestAlbum.id -ErrorAction SilentlyContinue
-            }
+        It 'Should reject unsupported metadata copying' {
+            { Copy-IMAssetInfo -SourceId $SourceAssetId -TargetId $TargetAssetId -Metadata } |
+                Should -Throw '*does not support copying asset metadata*'
         }
 
         It 'Should throw for a non-existent target ID' {
@@ -316,23 +299,16 @@ Describe 'Asset' -Tag 'Integration' {
     }
 
     Context 'Set-IMAssetEdit' -Tag 'Set-IMAssetEdit' {
+        BeforeAll {
+            $SourceAssetId = New-TestAsset
+        }
+
         It 'Should set an edit on an asset with no edits and remove it afterwards' {
-            $Existing = Get-IMAssetEdit -Id $SourceAssetId
-            if ($Existing.edits.Count -gt 0)
-            {
-                Set-ItResult -Skipped -Because 'Source asset already has edits'
-                return
-            }
-            try
-            {
-                $Result = Set-IMAssetEdit -Id $SourceAssetId -Edit @(@{ action = 'mirror'; parameters = @{ axis = 'horizontal' } })
-                $Result.edits | Should -HaveCount 1
-                $Result.edits[0].action | Should -Be 'mirror'
-            }
-            finally
-            {
-                Remove-IMAssetEdit -Id $SourceAssetId -ErrorAction SilentlyContinue
-            }
+            $Result = Set-IMAssetEdit -Id $SourceAssetId -Edit @(@{ action = 'mirror'; parameters = @{ axis = 'horizontal' } })
+            $Result.edits | Should -HaveCount 1
+            $Result.edits[0].action | Should -Be 'mirror'
+            Remove-IMAssetEdit -Id $SourceAssetId -ErrorAction Stop
+            (Get-IMAssetEdit -Id $SourceAssetId).edits | Should -HaveCount 0
         }
 
         It 'Should throw when Edit is empty' {
@@ -341,21 +317,13 @@ Describe 'Asset' -Tag 'Integration' {
     }
 
     Context 'Remove-IMAssetEdit' -Tag 'Remove-IMAssetEdit' {
+        BeforeAll {
+            $SourceAssetId = New-TestAsset
+        }
+
         It 'Should remove edits from an asset that had none at start' {
-            $Existing = Get-IMAssetEdit -Id $SourceAssetId
-            if ($Existing.edits.Count -gt 0)
-            {
-                Set-ItResult -Skipped -Because 'Source asset already has edits'
-                return
-            }
-            try
-            {
-                Set-IMAssetEdit -Id $SourceAssetId -Edit @(@{ action = 'mirror'; parameters = @{ axis = 'vertical' } }) | Out-Null
-            }
-            finally
-            {
-                Remove-IMAssetEdit -Id $SourceAssetId
-            }
+            Set-IMAssetEdit -Id $SourceAssetId -Edit @(@{ action = 'mirror'; parameters = @{ axis = 'vertical' } }) | Out-Null
+            Remove-IMAssetEdit -Id $SourceAssetId -ErrorAction Stop
             (Get-IMAssetEdit -Id $SourceAssetId).edits | Should -HaveCount 0
         }
 
@@ -431,20 +399,8 @@ Describe 'Asset' -Tag 'Integration' {
 
     Context 'Set-IMAssetMetadata' -Tag 'Set-IMAssetMetadata' {
         BeforeAll {
+            $SourceAssetId = New-TestAsset
             $MetadataKey = 'mobile-app'
-            $OriginalMetadata = Get-TestAssetMetadata -AssetId $SourceAssetId
-            $OriginalEntry = $OriginalMetadata | Where-Object key -EQ $MetadataKey
-        }
-
-        AfterAll {
-            if ($OriginalEntry)
-            {
-                Set-IMAssetMetadata -Id $SourceAssetId -Key $MetadataKey -Value $OriginalEntry.value -ErrorAction SilentlyContinue | Out-Null
-            }
-            else
-            {
-                Remove-IMAssetMetadata -Id $SourceAssetId -Key $MetadataKey -ErrorAction SilentlyContinue | Out-Null
-            }
         }
 
         It 'Should set a metadata entry on an asset' {
@@ -463,15 +419,8 @@ Describe 'Asset' -Tag 'Integration' {
 
     Context 'Remove-IMAssetMetadata' -Tag 'Remove-IMAssetMetadata' {
         BeforeAll {
+            $SourceAssetId = New-TestAsset
             $MetadataKey = 'mobile-app'
-            $OriginalEntry = Get-TestAssetMetadata -AssetId $SourceAssetId | Where-Object key -EQ $MetadataKey
-        }
-
-        AfterAll {
-            if ($OriginalEntry)
-            {
-                Set-IMAssetMetadata -Id $SourceAssetId -Key $MetadataKey -Value $OriginalEntry.value -ErrorAction SilentlyContinue | Out-Null
-            }
         }
 
         It 'Should remove a metadata entry from an asset' {
@@ -517,6 +466,10 @@ Describe 'Asset' -Tag 'Integration' {
     }
 
     Context 'Update-IMAssetMetadata' -Tag 'Update-IMAssetMetadata' {
+        BeforeAll {
+            $SourceAssetId = New-TestAsset
+        }
+
         It 'Should not throw for a valid asset' {
             { Update-IMAssetMetadata -Id $SourceAssetId } | Should -Not -Throw
         }

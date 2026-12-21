@@ -15,9 +15,11 @@
     .PARAMETER AlbumThumbnailAssetId
         The UUID of an asset to use as the album thumbnail.
     .PARAMETER Description
-        The new description for the album.
+        The new description for the album. Use $null to clear it.
     .PARAMETER IsActivityEnabled
         Specifies whether the activity feed should be enabled for the album.
+    .PARAMETER IsPinned
+        Specifies whether the album should be pinned.
     .PARAMETER AddAssets
         An array of asset UUIDs to add to the album.
     .PARAMETER RemoveAssets
@@ -74,12 +76,17 @@
         $AlbumThumbnailAssetId,
 
         [Parameter()]
-        [string]
+        [AllowNull()]
+        [object]
         $Description,
 
         [Parameter()]
         [boolean]
         $IsActivityEnabled,
+
+        [Parameter()]
+        [boolean]
+        $IsPinned,
 
         [Parameter()]
         [string]
@@ -92,8 +99,9 @@
         $BodyParameters = @{}
         if ($PSBoundParameters.ContainsKey('AlbumName')) { $BodyParameters.albumName = $AlbumName }
         if ($PSBoundParameters.ContainsKey('AlbumThumbnailAssetId')) { $BodyParameters.albumThumbnailAssetId = $AlbumThumbnailAssetId }
-        if ($PSBoundParameters.ContainsKey('Description')) { $BodyParameters.description = $Description }
+        if ($PSBoundParameters.ContainsKey('Description')) { $BodyParameters.description = if ($null -eq $Description) { $null } else { [string]$Description } }
         if ($PSBoundParameters.ContainsKey('IsActivityEnabled')) { $BodyParameters.isActivityEnabled = $IsActivityEnabled }
+        if ($PSBoundParameters.ContainsKey('IsPinned')) { $BodyParameters.isPinned = $IsPinned }
         if ($PSBoundParameters.ContainsKey('Order')) { $BodyParameters.order = $Order }
 
         $Id | ForEach-Object {

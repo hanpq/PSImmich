@@ -23,32 +23,64 @@ BeforeDiscovery {
 
 Describe 'Activity' -Tag 'Integration' {
     # Intentionally excluded cmdlets: none.
-    # Activity is covered against albums created by these tests. Pre-existing albums are never commented on or deleted.
+    # Activity uses only test-created albums containing disposable uploads.
 
     BeforeAll {
-        Connect-Immich -BaseURL $env:PSIMMICHURI -AccessToken $env:PSIMMICHAPIKEY
-        $script:AssetA = 'a4908e1f-697f-4d7b-9330-93b5eabe3baf'
-        $script:AssetB = '025665c6-d874-46a2-bbc6-37250ddcb2eb'
         $script:CreatedAlbumIds = [System.Collections.Generic.List[string]]::new()
+        $script:CreatedAssetIds = [System.Collections.Generic.List[string]]::new()
+        $script:CreatedAssetFiles = [System.Collections.Generic.List[string]]::new()
+        . (Join-Path $PSScriptRoot 'Support\New-TestDisposableAsset.ps1')
+        Connect-Immich -BaseURL $env:PSIMMICHURI -AccessToken $env:PSIMMICHAPIKEY
+        $script:AssetA = New-TestDisposableAsset -FixturePath (Join-Path $PSScriptRoot 'Immich.png') -CreatedAssetIds $script:CreatedAssetIds -CreatedFiles $script:CreatedAssetFiles
+        $script:AssetB = New-TestDisposableAsset -FixturePath (Join-Path $PSScriptRoot 'Immich.png') -CreatedAssetIds $script:CreatedAssetIds -CreatedFiles $script:CreatedAssetFiles
         $script:NewTestAlbum = {
-            $Name = "PSImmich-IT-$($env:GITHUB_RUN_ID)-$(Get-Random)"
-            $Album = New-IMAlbum -AlbumName $Name -AssetIds @($script:AssetA, $script:AssetB)
+            $Name = "PSImmich-Activity-$([guid]::NewGuid().ToString('N'))"
+            $Album = New-IMAlbum -AlbumName $Name -AssetIds @($script:AssetA, $script:AssetB) -ErrorAction Stop
             $script:CreatedAlbumIds.Add($Album.id)
             $Album
         }
     }
 
     AfterAll {
+        $CleanupErrors = [System.Collections.Generic.List[string]]::new()
         foreach ($Id in $script:CreatedAlbumIds)
         {
+            # Enumerate only our own album, including activity from a test that failed mid-assertion.
             try
             {
-                Remove-IMAlbum -AlbumId $Id -Confirm:$false
+                $Activities = @(Get-IMActivity -AlbumId $Id -ErrorAction Stop)
+                foreach ($Activity in $Activities)
+                {
+                    try { Remove-IMActivity -Id $Activity.id -Confirm:$false -ErrorAction Stop }
+                    catch { $CleanupErrors.Add("Activity '$($Activity.id)' in album '$Id': $($_.Exception.Message)") }
+                }
             }
             catch
             {
-                $null = $_
+                $CleanupErrors.Add("Activity lookup for album '$Id': $($_.Exception.Message)")
             }
+            try
+            {
+                Remove-IMAlbum -AlbumId $Id -Confirm:$false -ErrorAction Stop
+            }
+            catch
+            {
+                $CleanupErrors.Add("Album '$Id': $($_.Exception.Message)")
+            }
+        }
+        foreach ($Id in $script:CreatedAssetIds)
+        {
+            try { Remove-IMAsset -Ids $Id -Force -Confirm:$false -ErrorAction Stop }
+            catch { $CleanupErrors.Add("Asset '$Id': $($_.Exception.Message)") }
+        }
+        foreach ($Path in $script:CreatedAssetFiles)
+        {
+            try { Remove-Item -LiteralPath $Path -Force -ErrorAction Stop }
+            catch { $CleanupErrors.Add("File '$Path': $($_.Exception.Message)") }
+        }
+        if ($CleanupErrors.Count -gt 0)
+        {
+            throw "Test cleanup failed: $($CleanupErrors -join '; ')"
         }
     }
 

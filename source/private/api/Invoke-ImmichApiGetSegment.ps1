@@ -9,8 +9,8 @@ function Invoke-ImmichApiGetSegment
         [string]$Key,
         [Parameter(Mandatory)][string]$SessionId,
         [string]$Slug,
-        [Parameter(Mandatory)][int]$VariantIndex,
-        [int]$XImmichHlsMsn,
+        [Parameter(Mandatory)][long]$VariantIndex,
+        [long]$XImmichHlsMsn,
         [System.IO.FileInfo]$OutFilePath,
         [ImmichSession]$ImmichSession = $null
     )

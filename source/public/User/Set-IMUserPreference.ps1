@@ -19,6 +19,18 @@
         Select if an email notification should be sent to the user if an album that is shared to the user is updated.
     .PARAMETER EmailNotificationEnabled
         Select if email notifications are enabled.
+    .PARAMETER AppriseNotificationForAlbumInvite
+        Receive Apprise notifications when an album is shared with the user.
+    .PARAMETER AppriseNotificationForAlbumUpdate
+        Receive Apprise notifications when a shared album is updated.
+    .PARAMETER AppriseNotificationEnabled
+        Enable or disable Apprise notifications.
+    .PARAMETER AppriseNotificationTag
+        Apprise configuration tag to notify. An empty string clears the tag.
+    .PARAMETER AppriseNotificationUrls
+        Apprise notification URLs. An empty array clears the URLs.
+    .PARAMETER AppriseNotificationUseServerConfig
+        Use the administrator's Apprise configuration instead of user URLs.
     .PARAMETER MemoriesEnabled
         Select if memories should be shown to the user
     .PARAMETER HideBuyButtonUntil
@@ -67,6 +79,46 @@
         [ApiParameter('emailNotifications.enabled')]
         [boolean]
         $EmailNotificationEnabled,
+
+        [Parameter()]
+        [ApiParameter('appriseNotifications.albumInvite')]
+        [boolean]
+        $AppriseNotificationForAlbumInvite,
+
+        [Parameter()]
+        [ApiParameter('appriseNotifications.albumUpdate')]
+        [boolean]
+        $AppriseNotificationForAlbumUpdate,
+
+        [Parameter()]
+        [ApiParameter('appriseNotifications.enabled')]
+        [boolean]
+        $AppriseNotificationEnabled,
+
+        [Parameter()]
+        [ApiParameter('appriseNotifications.tag')]
+        [AllowEmptyString()]
+        [ValidatePattern('^([\dA-Za-z][\w-]*)?$')]
+        [string]
+        $AppriseNotificationTag,
+
+        [Parameter()]
+        [ApiParameter('appriseNotifications.urls')]
+        [AllowEmptyCollection()]
+        [ValidateScript({
+            foreach ($Url in $_)
+            {
+                if ([string]::IsNullOrEmpty($Url)) { return $false }
+            }
+            return $true
+        })]
+        [string[]]
+        $AppriseNotificationUrls,
+
+        [Parameter()]
+        [ApiParameter('appriseNotifications.useServerConfig')]
+        [boolean]
+        $AppriseNotificationUseServerConfig,
 
         [Parameter()]
         [ApiParameter('memories.enabled')]

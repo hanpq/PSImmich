@@ -10,8 +10,8 @@ function Invoke-ImmichApiMemoriesStatistics
         [bool]$IsTrashed,
         [bool]$IsUpcoming,
         [ValidateSet('asc', 'desc', 'random')][string]$Order,
-        [int]$Page,
-        [int]$Size,
+        [long]$Page,
+        [long]$Size,
         [ValidateSet('on_this_day', 'birthday')][string]$Type,
         [ImmichSession]$ImmichSession = $null
     )

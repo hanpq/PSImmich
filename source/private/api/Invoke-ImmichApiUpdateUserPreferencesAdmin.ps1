@@ -12,7 +12,7 @@ function Invoke-ImmichApiUpdateUserPreferencesAdmin
 
     $RelativePath = '/admin/users/' + [uri]::EscapeDataString($Id) + '/preferences'
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

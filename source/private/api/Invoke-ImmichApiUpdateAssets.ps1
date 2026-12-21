@@ -11,7 +11,7 @@ function Invoke-ImmichApiUpdateAssets
 
     $RelativePath = '/assets'
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

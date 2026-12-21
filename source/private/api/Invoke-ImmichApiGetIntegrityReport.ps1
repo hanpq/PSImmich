@@ -5,7 +5,7 @@ function Invoke-ImmichApiGetIntegrityReport
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Name mirrors the Immich operationId.')]
     param(
         [string]$Cursor,
-        [int]$Limit,
+        [long]$Limit,
         [Parameter(Mandatory)][ValidateSet('untracked_file', 'missing_file', 'checksum_mismatch')][string]$Type,
         [ImmichSession]$ImmichSession = $null
     )

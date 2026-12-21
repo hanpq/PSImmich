@@ -25,36 +25,55 @@ BeforeDiscovery {
 # - Get-IMSharedLink | Remove-IMSharedLink: would delete every pre-existing shared link on the shared server.
 # - Get-IMSharedLink -Me: returns links of the current user only; the server-wide list is already covered by the list test.
 Describe 'SharedLink' -Tag 'Integration' {
+    # Never publish pre-existing assets or albums.
     BeforeAll {
-        Connect-Immich -BaseURL $env:PSIMMICHURI -AccessToken $env:PSIMMICHAPIKEY
-        $script:AssetId1 = '6d178c17-71f1-4231-a225-f4ffe55d24a5'
-        $script:AssetId2 = '0d34e23c-8a4e-40a2-9c70-644eea8a9037'
-        $script:AlbumId = 'bde7ceba-f301-4e9e-87a2-163937a2a3db'
         $script:CreatedLinkIds = [System.Collections.Generic.List[string]]::new()
+        $script:CreatedAlbumIds = [System.Collections.Generic.List[string]]::new()
+        $script:CreatedAssetIds = [System.Collections.Generic.List[string]]::new()
+        $script:CreatedAssetFiles = [System.Collections.Generic.List[string]]::new()
+        . (Join-Path $PSScriptRoot 'Support\New-TestDisposableAsset.ps1')
+        Connect-Immich -BaseURL $env:PSIMMICHURI -AccessToken $env:PSIMMICHAPIKEY
+        $script:AssetId1 = New-TestDisposableAsset -FixturePath (Join-Path $PSScriptRoot 'Immich.png') -CreatedAssetIds $script:CreatedAssetIds -CreatedFiles $script:CreatedAssetFiles
+        $script:AssetId2 = New-TestDisposableAsset -FixturePath (Join-Path $PSScriptRoot 'Immich.png') -CreatedAssetIds $script:CreatedAssetIds -CreatedFiles $script:CreatedAssetFiles
+        $Album = New-IMAlbum -AlbumName "PSImmich-SharedLink-$([guid]::NewGuid().ToString('N'))" -AssetIds @($script:AssetId1, $script:AssetId2) -ErrorAction Stop
+        $script:CreatedAlbumIds.Add($Album.id)
+        $script:AlbumId = $Album.id
         $script:NewTestLink = {
             param(
                 [string]$AssetId = $script:AssetId1,
                 [string]$Description = "PSImmich-Test-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
             )
-            $Link = New-IMSharedLink -AssetId $AssetId -Description $Description
+            $Link = New-IMSharedLink -AssetId $AssetId -Description $Description -ErrorAction Stop
             $script:CreatedLinkIds.Add($Link.id)
             $Link
         }
     }
 
     AfterAll {
-        # Some tests remove their own link, so skip IDs that no longer exist.
+        $CleanupErrors = [System.Collections.Generic.List[string]]::new()
         foreach ($Id in $script:CreatedLinkIds)
         {
-            try
-            {
-                Get-IMSharedLink -Id $Id -ErrorAction Stop | Out-Null
-            }
-            catch
-            {
-                continue
-            }
-            Remove-IMSharedLink -id $Id
+            try { Remove-IMSharedLink -Id $Id -Confirm:$false -ErrorAction Stop }
+            catch { $CleanupErrors.Add("Shared link '$Id': $($_.Exception.Message)") }
+        }
+        foreach ($Id in $script:CreatedAlbumIds)
+        {
+            try { Remove-IMAlbum -AlbumId $Id -Confirm:$false -ErrorAction Stop }
+            catch { $CleanupErrors.Add("Album '$Id': $($_.Exception.Message)") }
+        }
+        foreach ($Id in $script:CreatedAssetIds)
+        {
+            try { Remove-IMAsset -Ids $Id -Force -Confirm:$false -ErrorAction Stop }
+            catch { $CleanupErrors.Add("Asset '$Id': $($_.Exception.Message)") }
+        }
+        foreach ($Path in $script:CreatedAssetFiles)
+        {
+            try { Remove-Item -LiteralPath $Path -Force -ErrorAction Stop }
+            catch { $CleanupErrors.Add("File '$Path': $($_.Exception.Message)") }
+        }
+        if ($CleanupErrors.Count -gt 0)
+        {
+            throw "Test cleanup failed: $($CleanupErrors -join '; ')"
         }
     }
 
@@ -65,14 +84,14 @@ Describe 'SharedLink' -Tag 'Integration' {
             $Link.assets.id | Should -Contain $script:AssetId1
         }
         It 'Should create an album shared link' {
-            $Link = New-IMSharedLink -AlbumId $script:AlbumId -Description 'PSImmich-Test-Album'
+            $Link = New-IMSharedLink -AlbumId $script:AlbumId -Description 'PSImmich-Test-Album' -ErrorAction Stop
             $script:CreatedLinkIds.Add($Link.id)
             $Link.type | Should -Be 'ALBUM'
             $Result = Get-IMSharedLink -Id $Link.id
             $Result.album.id | Should -Be $script:AlbumId
         }
         It 'Should apply description, download, metadata and expiry settings' {
-            $Link = New-IMSharedLink -AssetId $script:AssetId1 -Description 'PSImmich-Test-Settings' -AllowDownload -ShowMetadata -ExpiresAt ((Get-Date).AddDays(3))
+            $Link = New-IMSharedLink -AssetId $script:AssetId1 -Description 'PSImmich-Test-Settings' -AllowDownload -ShowMetadata -ExpiresAt ((Get-Date).AddDays(3)) -ErrorAction Stop
             $script:CreatedLinkIds.Add($Link.id)
             $Result = Get-IMSharedLink -Id $Link.id
             $Result.description | Should -Be 'PSImmich-Test-Settings'
@@ -81,7 +100,7 @@ Describe 'SharedLink' -Tag 'Integration' {
             $Result.expiresAt | Should -Not -BeNullOrEmpty
         }
         It 'Should accept asset IDs from the pipeline' {
-            $Link = $script:AssetId1 | New-IMSharedLink -Description 'PSImmich-Test-Piped'
+            $Link = $script:AssetId1 | New-IMSharedLink -Description 'PSImmich-Test-Piped' -ErrorAction Stop
             $script:CreatedLinkIds.Add($Link.id)
             $Link.type | Should -Be 'INDIVIDUAL'
         }
@@ -115,7 +134,7 @@ Describe 'SharedLink' -Tag 'Integration' {
             $Result.id | Should -Be $script:Link.id
         }
         It 'Should filter shared links by album' {
-            $AlbumLink = New-IMSharedLink -AlbumId $script:AlbumId -Description 'PSImmich-Test-AlbumFilter'
+            $AlbumLink = New-IMSharedLink -AlbumId $script:AlbumId -Description 'PSImmich-Test-AlbumFilter' -ErrorAction Stop
             $script:CreatedLinkIds.Add($AlbumLink.id)
             $Result = Get-IMSharedLink -AlbumId $script:AlbumId
             $Result.id | Should -Contain $AlbumLink.id
@@ -207,12 +226,14 @@ Describe 'SharedLink' -Tag 'Integration' {
     Context 'Remove-IMSharedLink' -Tag 'Remove-IMSharedLink' {
         It 'Should remove a shared link by ID' {
             $Link = & $script:NewTestLink
-            Remove-IMSharedLink -id $Link.id
+            Remove-IMSharedLink -id $Link.id -Confirm:$false -ErrorAction Stop
+            $script:CreatedLinkIds.Remove($Link.id) | Out-Null
             { Get-IMSharedLink -Id $Link.id } | Should -Throw
         }
         It 'Should remove a shared link from the pipeline' {
             $Link = & $script:NewTestLink
-            $Link | Remove-IMSharedLink
+            $Link | Remove-IMSharedLink -Confirm:$false -ErrorAction Stop
+            $script:CreatedLinkIds.Remove($Link.id) | Out-Null
             { Get-IMSharedLink -Id $Link.id } | Should -Throw
         }
         It 'Should throw for a non-existent shared link ID' {

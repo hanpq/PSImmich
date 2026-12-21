@@ -47,8 +47,6 @@ Describe 'Tag' -Tag 'Integration' {
             [System.IO.File]::WriteAllBytes($Path, [byte[]]($Image + $Marker))
             $File = Get-Item -LiteralPath $Path
             $FormData = @{
-                deviceAssetId = $File.Name
-                deviceId = 'PSImmich'
                 fileCreatedAt = ([DateTimeOffset]$File.CreationTime).UtcDateTime.ToString('o')
                 fileModifiedAt = ([DateTimeOffset]$File.LastWriteTime).UtcDateTime.ToString('o')
             }
@@ -245,6 +243,32 @@ Describe 'Tag' -Tag 'Integration' {
     }
 
     Context 'Remove-IMTag' -Tag 'Remove-IMTag' {
+        It 'Queries and removes associations without deleting the tag or unrelated assets' {
+            $Tag = & $script:NewTestTag
+            $AssetIds = @(New-TestTagAsset; New-TestTagAsset)
+            $Result = Set-IMTag -Id $Tag.id -AddAssets $AssetIds
+            Assert-TestTagResult -Result $Result -AssetIds $AssetIds
+            foreach ($AssetId in $AssetIds)
+            {
+                Wait-TestAssetTagState -AssetId $AssetId -TagId $Tag.id -Present $true
+            }
+            $Associations = @(Get-IMTag -AssetId $AssetIds)
+            $Match = @($Associations | Where-Object tagId -EQ $Tag.id)
+            $Match.Count | Should -Be 1
+            $Match[0].assetIds | Should -HaveCount 2
+            foreach ($AssetId in $AssetIds)
+            {
+                $Match[0].assetIds | Should -Contain $AssetId
+            }
+            $Removed = Remove-IMTag -Id $Tag.id -AssetId $AssetIds -Confirm:$false
+            $Removed.count | Should -Be 2
+            foreach ($AssetId in $AssetIds)
+            {
+                Wait-TestAssetTagState -AssetId $AssetId -TagId $Tag.id -Present $false
+            }
+            (Get-IMTag -Id $Tag.id).id | Should -Be $Tag.id
+        }
+
         It 'Removes a tag by ID' {
             $Tag = & $script:NewTestTag
             Remove-IMTag -id $Tag.id -Confirm:$false

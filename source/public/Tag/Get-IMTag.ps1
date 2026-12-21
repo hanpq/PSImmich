@@ -1,4 +1,4 @@
-﻿function Get-IMTag
+function Get-IMTag
 {
     <#
     .SYNOPSIS
@@ -9,6 +9,8 @@
         Optional session object for multi-instance connections.
     .PARAMETER Id
         Specific tag ID to retrieve.
+    .PARAMETER AssetId
+        Retrieves tag IDs and their associated asset IDs for up to 10000 assets.
     .EXAMPLE
         Get-IMTag
 
@@ -28,8 +30,19 @@
         [Parameter(Mandatory, ParameterSetName = 'id', ValueFromPipelineByPropertyName, ValueFromPipeline)]
         [ValidatePattern('^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$')]
         [string[]]
-        $id
+        $id,
+
+        [Parameter(Mandatory, ParameterSetName = 'asset', ValueFromPipelineByPropertyName)]
+        [ValidateCount(1, 10000)]
+        [ValidatePattern('^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$')]
+        [string[]]
+        $AssetId
     )
+
+    begin
+    {
+        $AssetIds = [System.Collections.Generic.List[string]]::new()
+    }
 
     process
     {
@@ -40,6 +53,10 @@
                 Invoke-ImmichApiGetTagById -Id $CurrentID -ImmichSession $Session
             }
         }
+        elseif ($PSCmdlet.ParameterSetName -eq 'asset')
+        {
+            $AssetIds.AddRange($AssetId)
+        }
     }
 
     end
@@ -47,6 +64,14 @@
         if ($PSCmdlet.ParameterSetName -eq 'list')
         {
             Invoke-ImmichApiGetAllTags -ImmichSession $Session
+        }
+        elseif ($PSCmdlet.ParameterSetName -eq 'asset')
+        {
+            if ($AssetIds.Count -gt 10000)
+            {
+                throw 'A tag search accepts at most 10000 asset IDs.'
+            }
+            Invoke-ImmichApiQueryTagsForAssets -Body @{ assetIds = $AssetIds.ToArray() } -ImmichSession $Session
         }
     }
 }

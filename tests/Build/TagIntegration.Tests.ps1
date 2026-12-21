@@ -46,9 +46,9 @@ Describe 'Tag integration state polling' -Tag 'TagIntegration' {
 }
 
 Describe 'Plugin integration trigger contract' -Tag 'PluginIntegration' {
-    It 'accepts exactly the workflow trigger enum from the 3.4.0 spec' {
+    It 'accepts exactly the workflow trigger enum from the 4.0.0 spec' {
         $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-        $Spec = Get-Content -LiteralPath (Join-Path $ProjectRoot 'api\api.3.4.0.json') -Raw | ConvertFrom-Json
+        $Spec = Get-Content -LiteralPath (Join-Path $ProjectRoot 'api\api.4.0.0.json') -Raw | ConvertFrom-Json
         $PluginTests = Get-Content -LiteralPath (Join-Path $ProjectRoot 'tests\Integration\Plugin.tests.ps1') -Raw
         $Match = [regex]::Match($PluginTests, '\$Template\.trigger\s*\|\s*Should\s+-BeIn\s+@\(([^)]*)\)')
         $Match.Success | Should -BeTrue

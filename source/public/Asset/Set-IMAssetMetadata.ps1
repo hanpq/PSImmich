@@ -14,13 +14,14 @@ function Set-IMAssetMetadata
     .PARAMETER Key
         The metadata key to set.
     .PARAMETER Value
-        The metadata value to store. Can be any value that serializes to JSON.
+        The JSON object to store, supplied as a dictionary or PSCustomObject.
+        Scalar values, arrays and null are not supported. Use Remove-IMAssetMetadata to delete an entry.
     .EXAMPLE
         Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Key 'mobile-app' -Value @{ note = 'imported' }
 
         Sets the 'mobile-app' metadata entry on the specified asset.
     .EXAMPLE
-        Get-IMAsset -TagId 'vacation-tag' | Set-IMAssetMetadata -Key 'reviewed' -Value $true -Confirm:$false
+        Get-IMAsset -TagId 'vacation-tag' | Set-IMAssetMetadata -Key 'reviewed' -Value @{ approved = $true } -Confirm:$false
 
         Sets the 'reviewed' metadata entry on all assets with a specific tag without confirmation.
     .NOTES
@@ -44,13 +45,16 @@ function Set-IMAssetMetadata
         $Key,
 
         [Parameter(Mandatory)]
-        [AllowNull()]
         [object]
         $Value
     )
 
     begin
     {
+        if ($Value -isnot [System.Collections.IDictionary] -and $Value -isnot [pscustomobject])
+        {
+            throw 'Value must be a non-null JSON object (dictionary or PSCustomObject).'
+        }
         $Items = [System.Collections.Generic.List[hashtable]]::new()
     }
 

@@ -24,7 +24,7 @@
     .PARAMETER OutFilePath
         Defines an output directory
     .PARAMETER RawBody
-        Provides a raw body to use instead of parsing a hashtable to json.
+        Provides serialized text or raw bytes instead of parsing a hashtable to json.
     .EXAMPLE
         InvokeImmichRestMethod
     #>
@@ -35,12 +35,17 @@
         [immichsession]$ImmichSession,
         [string]$RelativePath,
         [hashtable]$Body,
-        [string]$RawBody,
+        [object]$RawBody,
         [hashtable]$Headers,
         [hashtable]$QueryParameters,
         [string]$ContentType = 'application/json',
         [System.IO.FileInfo]$OutFilePath
     )
+
+    if ($PSBoundParameters.ContainsKey('RawBody') -and $RawBody -isnot [string] -and $RawBody -isnot [byte[]])
+    {
+        throw 'RawBody must be serialized text or a byte array.'
+    }
 
     # Use immich session from parameter first, from module scope session second and throw if none is found
     if (-not $ImmichSession)
@@ -98,7 +103,7 @@
         $InvokeRestMethodSplat.Body = $NewBody | ConvertTo-Json -Compress -Depth 10
     }
 
-    if ($RawBody)
+    if ($PSBoundParameters.ContainsKey('RawBody'))
     {
         $InvokeRestMethodSplat.Body = $RawBody
     }
@@ -136,6 +141,10 @@
                     ([bool]$QueryParameters.$QueryParameter).ToString().ToLowerInvariant()
                 }
                 'int32'
+                {
+                    $QueryParameters.$QueryParameter.ToString([Globalization.CultureInfo]::InvariantCulture)
+                }
+                'int64'
                 {
                     $QueryParameters.$QueryParameter.ToString([Globalization.CultureInfo]::InvariantCulture)
                 }

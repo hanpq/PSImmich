@@ -9,9 +9,9 @@
     .PARAMETER Session
         Optionally define an Immich session object to use. This is useful when you are connected to more than one Immich instance.
     .PARAMETER Name
-        The name for the new workflow. This will be displayed in the Immich interface.
+        Optional name for the new workflow. Omit it or use $null to create an unnamed workflow.
     .PARAMETER Description
-        A description for the workflow to provide additional context about its purpose.
+        A description for the workflow to provide additional context about its purpose. An explicit $null is preserved.
     .PARAMETER Trigger
         The trigger for the workflow, including AssetOcrExtraction. Required by the Immich API.
     .PARAMETER Enabled
@@ -39,12 +39,14 @@
         [ImmichSession]
         $Session = $null,
 
-        [Parameter(Mandatory)]
-        [string]
+        [Parameter()]
+        [AllowNull()]
+        [object]
         $Name,
 
         [Parameter()]
-        [string]
+        [AllowNull()]
+        [object]
         $Description,
 
         [Parameter(Mandatory)]
@@ -65,11 +67,19 @@
         $Steps
     )
 
+    foreach ($ParameterName in 'Name', 'Description')
+    {
+        if ($null -ne $PSBoundParameters[$ParameterName] -and $PSBoundParameters[$ParameterName] -isnot [string])
+        {
+            throw "$ParameterName must be a string or null."
+        }
+    }
+
     $Body = @{
-        name    = $Name
         trigger = $Trigger
         enabled = $Enabled
     }
+    if ($PSBoundParameters.ContainsKey('Name')) { $Body.name = $Name }
     if ($PSBoundParameters.ContainsKey('Description')) { $Body.description = $Description }
     if ($PSBoundParameters.ContainsKey('Logging')) { $Body.logging = $Logging }
     if ($PSBoundParameters.ContainsKey('Steps')) { $Body.steps = @($Steps) }

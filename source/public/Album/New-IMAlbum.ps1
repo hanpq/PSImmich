@@ -13,7 +13,7 @@
     .PARAMETER AssetIds
         An array of asset UUIDs to add to the album during creation.
     .PARAMETER Description
-        A description for the album to provide additional context about its contents.
+        A description for the album to provide additional context about its contents. An explicit $null is preserved.
     .PARAMETER AlbumUsers
         An array of user objects to share the album with. Each object should contain 'userId' and 'role' properties.
     .EXAMPLE
@@ -52,7 +52,8 @@
         $AssetIds,
 
         [Parameter()]
-        [string]
+        [AllowNull()]
+        [object]
         $Description,
 
         [Parameter()]
@@ -62,6 +63,10 @@
 
     process
     {
+        if ($null -ne $Description -and $Description -isnot [string])
+        {
+            throw 'Description must be a string or null.'
+        }
         $BodyParameters = @{ albumName = $AlbumName }
         if ($PSBoundParameters.ContainsKey('AssetIds')) { $BodyParameters.assetIds = [string[]]$AssetIds }
         if ($PSBoundParameters.ContainsKey('Description')) { $BodyParameters.description = $Description }

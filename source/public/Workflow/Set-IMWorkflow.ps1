@@ -11,9 +11,9 @@
     .PARAMETER Id
         The UUID(s) of the workflow(s) to update. Accepts pipeline input and multiple values.
     .PARAMETER Name
-        The new name for the workflow.
+        The new name for the workflow. Use $null to clear it.
     .PARAMETER Description
-        The new description for the workflow.
+        The new description for the workflow. Use $null to clear it.
     .PARAMETER Trigger
         The trigger for the workflow, including AssetOcrExtraction.
     .PARAMETER Enabled
@@ -52,11 +52,13 @@
         $Id,
 
         [Parameter()]
-        [string]
+        [AllowNull()]
+        [object]
         $Name,
 
         [Parameter()]
-        [string]
+        [AllowNull()]
+        [object]
         $Description,
 
         [Parameter()]
@@ -79,6 +81,13 @@
 
     process
     {
+        foreach ($ParameterName in 'Name', 'Description')
+        {
+            if ($null -ne $PSBoundParameters[$ParameterName] -and $PSBoundParameters[$ParameterName] -isnot [string])
+            {
+                throw "$ParameterName must be a string or null."
+            }
+        }
         $Body = @{}
         if ($PSBoundParameters.ContainsKey('Name')) { $Body.name = $Name }
         if ($PSBoundParameters.ContainsKey('Description')) { $Body.description = $Description }

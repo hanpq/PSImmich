@@ -5,7 +5,7 @@ function Invoke-ImmichApiGetQueueJobs
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Name mirrors the Immich operationId.')]
     param(
         [Parameter(Mandatory)][ValidateSet('thumbnailGeneration', 'metadataExtraction', 'videoConversion', 'faceDetection', 'facialRecognition', 'smartSearch', 'duplicateDetection', 'backgroundTask', 'storageTemplateMigration', 'migration', 'search', 'sidecar', 'library', 'notifications', 'backupDatabase', 'ocr', 'workflow', 'integrityCheck', 'editor')][string]$Name,
-        [ValidateSet('active', 'failed', 'completed', 'delayed', 'waiting', 'paused')][string[]]$Status,
+        [ValidateSet('active', 'failed', 'completed', 'delayed', 'waiting')][string[]]$Status,
         [ImmichSession]$ImmichSession = $null
     )
 

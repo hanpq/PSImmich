@@ -6,6 +6,7 @@ function Invoke-ImmichApiGetTimeBucket
     param(
         [string]$AlbumId,
         [string]$Bbox,
+        [bool]$HasCoordinates,
         [bool]$IsFavorite,
         [bool]$IsTrashed,
         [string]$Key,
@@ -27,6 +28,7 @@ function Invoke-ImmichApiGetTimeBucket
     $QueryParameters = @{}
     if ($PSBoundParameters.ContainsKey('AlbumId')) { $QueryParameters['albumId'] = $AlbumId }
     if ($PSBoundParameters.ContainsKey('Bbox')) { $QueryParameters['bbox'] = $Bbox }
+    if ($PSBoundParameters.ContainsKey('HasCoordinates')) { $QueryParameters['hasCoordinates'] = $HasCoordinates }
     if ($PSBoundParameters.ContainsKey('IsFavorite')) { $QueryParameters['isFavorite'] = $IsFavorite }
     if ($PSBoundParameters.ContainsKey('IsTrashed')) { $QueryParameters['isTrashed'] = $IsTrashed }
     if ($PSBoundParameters.ContainsKey('Key')) { $QueryParameters['key'] = $Key }

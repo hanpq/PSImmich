@@ -14,11 +14,11 @@
     .PARAMETER AllowDownload
         Permits downloading assets through the shared link.
     .PARAMETER AllowUpload
-        Permits uploading assets through the shared link.
+        Permits uploading assets through the shared link. Uploads are disabled by default.
     .PARAMETER Description
-        Description text for the shared link.
+        Description text for the shared link. An explicit $null is preserved.
     .PARAMETER ExpiresAt
-        Defines an expiration date of the shared link
+        Defines an expiration date of the shared link. Use $null for no expiration.
     .PARAMETER ShowMetadata
         Defines if asset metadata is shown
     .PARAMETER Password
@@ -57,12 +57,14 @@
 
         [Parameter()]
         [ApiParameter('description')]
-        [string]
+        [AllowNull()]
+        [object]
         $Description,
 
         [Parameter()]
         [ApiParameter('expiresAt')]
-        [datetime]
+        [AllowNull()]
+        [Nullable[datetime]]
         $ExpiresAt,
 
         [Parameter()]
@@ -78,6 +80,10 @@
 
     begin
     {
+        if ($null -ne $Description -and $Description -isnot [string])
+        {
+            throw 'Description must be a string or null.'
+        }
         $BodyParameters = @{}
         $BodyParameters += ConvertTo-ApiParameters -BoundParameters $PSBoundParameters -CmdletName $MyInvocation.MyCommand.Name
 

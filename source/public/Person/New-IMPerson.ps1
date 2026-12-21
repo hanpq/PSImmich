@@ -8,7 +8,7 @@
     .PARAMETER Session
         Optional session object for multi-instance connections.
     .PARAMETER BirthDate
-        Person's birth date for timeline context.
+        Person's birth date, sent as a calendar date (YYYY-MM-DD). Use $null to leave it unset.
     .PARAMETER IsHidden
         Set to $true to hide person from main interface.
     .PARAMETER Name
@@ -27,7 +27,8 @@
 
         [Parameter(Mandatory)]
         [ApiParameter('name')]
-        [string]
+        [AllowNull()]
+        [object]
         $Name,
 
         [Parameter()]
@@ -37,16 +38,18 @@
 
         [Parameter()]
         [ApiParameter('birthDate')]
-        [datetime]
+        [AllowNull()]
+        [Nullable[datetime]]
         $BirthDate
     )
 
     $BodyParameters = @{}
     $BodyParameters += ConvertTo-ApiParameters -BoundParameters $PSBoundParameters -CmdletName $MyInvocation.MyCommand.Name
-    if ($PSBoundParameters.ContainsKey('BirthDate'))
+    if ($null -ne $Name) { $BodyParameters.name = [string]$Name }
+    if ($PSBoundParameters.ContainsKey('BirthDate') -and $null -ne $BirthDate)
     {
         # Date-only value: a serialized DateTime is shifted to UTC and can land on the previous day.
-        $BodyParameters.birthDate = $BirthDate.ToString('yyyy-MM-dd')
+        $BodyParameters.birthDate = $BirthDate.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
     }
     Invoke-ImmichApiCreatePerson -Body $BodyParameters -ImmichSession $Session | ForEach-Object { [PersonResponseDto]::new($PSItem) }
 }

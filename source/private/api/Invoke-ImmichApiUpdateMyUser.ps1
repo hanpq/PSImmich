@@ -11,7 +11,7 @@ function Invoke-ImmichApiUpdateMyUser
 
     $RelativePath = '/users/me'
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

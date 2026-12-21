@@ -27,14 +27,14 @@
         These paths define the directories from which the library will import photos,
         videos, and other supported media files.
     .PARAMETER OwnerId
-        Specifies the user ID of the library owner. The owner has administrative control
+        Required. Specifies the user ID of the library owner. The owner has administrative control
         over the library settings and can manage access permissions for other users.
     .EXAMPLE
-        New-IMLibrary -Name 'Family Photos' -ImportPaths '/mnt/photos/family'
+        New-IMLibrary -Name 'Family Photos' -ImportPaths '/mnt/photos/family' -OwnerId 'bf973405-3f2a-48d2-a687-2ed4167164be'
 
         Creates a new library named 'Family Photos' that monitors the '/mnt/photos/family' directory.
     .EXAMPLE
-        New-IMLibrary -Name 'Professional Archive' -ImportPaths @('/storage/work', '/backup/projects') -ExclusionPatterns @('*.tmp', '.*')
+        New-IMLibrary -Name 'Professional Archive' -ImportPaths @('/storage/work', '/backup/projects') -ExclusionPatterns @('*.tmp', '.*') -OwnerId 'bf973405-3f2a-48d2-a687-2ed4167164be'
 
         Creates a library with multiple import paths and exclusion patterns for temporary and hidden files.
     .EXAMPLE
@@ -42,7 +42,7 @@
 
         Creates a library with a specific owner assigned by user ID.
     .EXAMPLE
-        $library = New-IMLibrary -Name 'Mobile Uploads' -ImportPaths '/uploads/mobile'
+        $library = New-IMLibrary -Name 'Mobile Uploads' -ImportPaths '/uploads/mobile' -OwnerId 'bf973405-3f2a-48d2-a687-2ed4167164be'
         Write-Output "Created library: $($library.name) with ID: $($library.id)"
 
         Creates a library and captures the returned library object for further processing.
@@ -72,7 +72,7 @@
         [string[]]
         $ImportPaths,
 
-        [Parameter()]
+        [Parameter(Mandatory)]
         [ValidatePattern('^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$')]
         [ApiParameter('ownerId')]
         [string]

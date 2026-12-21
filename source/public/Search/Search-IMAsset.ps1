@@ -61,7 +61,7 @@ function Search-IMAsset
     .PARAMETER OriginalPath
         Filter by original file path.
     .PARAMETER Rating
-        Filter by rating, from -1 to 5.
+        Filter by rating, from -1 to 5. Use $null to match an unset rating.
     .PARAMETER Visibility
         Asset visibility: archive, timeline, hidden, or locked.
     .PARAMETER Type
@@ -111,6 +111,8 @@ function Search-IMAsset
 
         Finds photos containing 'birthday party' text.
     .NOTES
+        Explicit $null values for City, Country, State, Make, Model, LensModel, LibraryId and Rating
+        match unset values. Omitted parameters do not add equality filters.
         Smart search requires machine learning models to be enabled and trained.
     #>
 
@@ -150,31 +152,38 @@ function Search-IMAsset
 
         [Parameter()]
         [ApiParameter('size')]
+        [ValidateRange(1, 1000)]
         [int]$Size,
 
         [Parameter()]
         [ApiParameter('filter.city.eq')]
-        [string]$City,
+        [AllowNull()]
+        [object]$City,
 
         [Parameter()]
         [ApiParameter('filter.country.eq')]
-        [string]$Country,
+        [AllowNull()]
+        [object]$Country,
 
         [Parameter()]
         [ApiParameter('filter.state.eq')]
-        [string]$State,
+        [AllowNull()]
+        [object]$State,
 
         [Parameter()]
         [ApiParameter('filter.make.eq')]
-        [string]$Make,
+        [AllowNull()]
+        [object]$Make,
 
         [Parameter()]
         [ApiParameter('filter.model.eq')]
-        [string]$Model,
+        [AllowNull()]
+        [object]$Model,
 
         [Parameter()]
         [ApiParameter('filter.lensModel.eq')]
-        [string]$LensModel,
+        [AllowNull()]
+        [object]$LensModel,
 
         [Parameter()]
         [ApiParameter('filter.checksum.eq')]
@@ -191,8 +200,8 @@ function Search-IMAsset
 
         [Parameter()]
         [ApiParameter('filter.libraryId.eq')]
-        [ValidatePattern('^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$')]
-        [string]$LibraryId,
+        [AllowNull()]
+        [object]$LibraryId,
 
         [Parameter()]
         [ApiParameter('filter.ocr.matches')]
@@ -208,8 +217,8 @@ function Search-IMAsset
 
         [Parameter()]
         [ApiParameter('filter.rating.eq')]
-        [ValidateRange(-1, 5)]
-        [int]$Rating,
+        [AllowNull()]
+        [Nullable[int]]$Rating,
 
         [Parameter()]
         [ApiParameter('filter.visibility.eq')]
@@ -288,6 +297,22 @@ function Search-IMAsset
         [datetime]$TrashedBefore
     )
 
+    foreach ($ParameterName in 'City', 'Country', 'State', 'Make', 'Model', 'LensModel', 'LibraryId')
+    {
+        if ($null -ne $PSBoundParameters[$ParameterName] -and $PSBoundParameters[$ParameterName] -isnot [string])
+        {
+            throw "$ParameterName must be a string or null."
+        }
+    }
+    if ($null -ne $LibraryId -and $LibraryId -notmatch '^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$')
+    {
+        throw 'LibraryId must be a GUID or null.'
+    }
+    if ($null -ne $Rating -and ($Rating -lt -1 -or $Rating -gt 5))
+    {
+        throw 'Rating must be null or between -1 and 5.'
+    }
+
     if ($Smart -and -not $PSBoundParameters.ContainsKey('Query'))
     {
         throw 'Smart search requires -Query.'
@@ -311,6 +336,11 @@ function Search-IMAsset
 
     $Body = @{}
     $Body += ConvertTo-ApiParameters -BoundParameters $PSBoundParameters -CmdletName $MyInvocation.MyCommand.Name
+    if (-not $Body.ContainsKey('filter'))
+    {
+        # An explicit filter selects the cursor-based API, including unfiltered searches.
+        $Body.filter = @{}
+    }
 
     if ($PSBoundParameters.ContainsKey('IsNotInAlbum'))
     {
@@ -323,13 +353,12 @@ function Search-IMAsset
 
     if ($Smart)
     {
-        # SmartSearchDto has no cursor in the 3.3.6 spec; paging still uses the deprecated page field.
         $Response = Invoke-ImmichApiSearchSmart -Body $Body -ImmichSession $Session
         $Response.assets.items | ForEach-Object { [AssetResponseDto]::new($PSItem) }
 
-        while ($Response.assets.nextPage)
+        while ($Response.assets.nextCursor)
         {
-            $Body.page = [int]$Response.assets.nextPage
+            $Body.cursor = $Response.assets.nextCursor
             $Response = Invoke-ImmichApiSearchSmart -Body $Body -ImmichSession $Session
             $Response.assets.items | ForEach-Object { [AssetResponseDto]::new($PSItem) }
         }

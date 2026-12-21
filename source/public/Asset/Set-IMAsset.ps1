@@ -15,11 +15,11 @@
     .PARAMETER IsFavorite
         Specifies whether the asset should be marked as a favorite.
     .PARAMETER Latitude
-        The latitude coordinate for the asset's location.
+        The latitude coordinate for the asset's location, including fractional degrees, between -90 and 90.
     .PARAMETER Longitude
-        The longitude coordinate for the asset's location.
+        The longitude coordinate for the asset's location, including fractional degrees, between -180 and 180.
     .PARAMETER Description
-        A description or caption for the asset.
+        A description or caption for the asset. Use $null to clear it.
     .PARAMETER AddToAlbum
         The UUID of an album to add the asset(s) to.
     .PARAMETER RemoveFromAlbum
@@ -82,18 +82,21 @@
         [Parameter(ParameterSetName = 'batch')]
         [Parameter(ParameterSetName = 'id')]
         [ApiParameter('latitude')]
-        [Int32]
+        [ValidateRange(-90.0, 90.0)]
+        [double]
         $Latitude,
 
         [Parameter(ParameterSetName = 'batch')]
         [Parameter(ParameterSetName = 'id')]
         [ApiParameter('longitude')]
-        [int32]
+        [ValidateRange(-180.0, 180.0)]
+        [double]
         $Longitude,
 
         [Parameter(ParameterSetName = 'id')]
         [ApiParameter('description')]
-        [string]
+        [AllowNull()]
+        [object]
         $Description,
 
         [Parameter()]
@@ -126,6 +129,10 @@
 
     begin
     {
+        if ($PSBoundParameters.ContainsKey('Description') -and $null -ne $Description)
+        {
+            $PSBoundParameters.Description = [string]$Description
+        }
         switch ($PSCmdlet.ParameterSetName)
         {
             'batch'
@@ -157,7 +164,7 @@
             {
                 foreach ($object in $Id)
                 {
-                    if ($PSCmdlet.ShouldProcess($object, 'PUT'))
+                    if ($PSCmdlet.ShouldProcess($object, 'Update'))
                     {
                         Invoke-ImmichApiUpdateAsset -Id $object -Body $BodyParameters -ImmichSession $Session
                         if ($PSBoundParameters.ContainsKey('AddToAlbum'))
@@ -196,7 +203,7 @@
         {
             'batch'
             {
-                if ($PSCmdlet.ShouldProcess(($BodyParameters.ids -join ','), 'PUT'))
+                if ($PSCmdlet.ShouldProcess(($BodyParameters.ids -join ','), 'Update'))
                 {
                     Invoke-ImmichApiUpdateAssets -Body $BodyParameters -ImmichSession $Session
                     if ($PSBoundParameters.ContainsKey('AddToAlbum'))

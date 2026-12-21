@@ -156,7 +156,7 @@
         if ($PSCmdlet.ParameterSetName -in 'list', 'statistics')
         {
             $ApiParams = @{ ImmichSession = $Session }
-            if ($PSBoundParameters.ContainsKey('For')) { $ApiParams.For = $For.ToString('yyyy-MM-dd') }
+            if ($PSBoundParameters.ContainsKey('For')) { $ApiParams.For = $For.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
             if ($PSBoundParameters.ContainsKey('NumberOfMemories')) { $ApiParams.Size = $NumberOfMemories }
             if ($PSBoundParameters.ContainsKey('IsSaved')) { $ApiParams.IsSaved = [bool]$IsSaved }
             if ($PSBoundParameters.ContainsKey('IsTrashed')) { $ApiParams.IsTrashed = [bool]$IsTrashed }

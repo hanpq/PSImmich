@@ -137,6 +137,29 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'AdminConfigAppriseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AdminConfigAppriseDto]::new() | Should -BeOfType ([AdminConfigAppriseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                configId = 'sample'
+                enabled = $true
+                password = 'sample'
+                timeout = 1
+                url = 'sample'
+                username = 'sample'
+            }
+            $Dto = [AdminConfigAppriseDto]::new($Source)
+            $Dto.configId | Should -Be 'sample'
+            $Dto.enabled | Should -Be $true
+            $Dto.password | Should -Be 'sample'
+            $Dto.timeout | Should -Be 1
+            $Dto.url | Should -Be 'sample'
+            $Dto.username | Should -Be 'sample'
+        }
+    }
+
     Describe 'AdminConfigDatabaseBackupDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [AdminConfigDatabaseBackupDto]::new() | Should -BeOfType ([AdminConfigDatabaseBackupDto])
@@ -160,11 +183,9 @@ InModuleScope $ProjectName {
         }
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
-                beta = $true
                 database = [pscustomobject]@{}
             }
             $Dto = [AdminConfigBackupsDto]::new($Source)
-            $Dto.beta | Should -Be $true
             $Dto.database.GetType().Name | Should -Be 'AdminConfigDatabaseBackupDto'
         }
     }
@@ -262,12 +283,14 @@ InModuleScope $ProjectName {
         }
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
+                effort = 'sample'
                 enabled = $true
                 format = 'sample'
                 progressive = $true
                 quality = 1
             }
             $Dto = [AdminConfigGeneratedFullsizeImageDto]::new($Source)
+            $Dto.effort | Should -Be 'sample'
             $Dto.enabled | Should -Be $true
             $Dto.format | Should -Be 'sample'
             $Dto.progressive | Should -Be $true
@@ -281,12 +304,14 @@ InModuleScope $ProjectName {
         }
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
+                effort = 'sample'
                 format = 'sample'
                 progressive = $true
                 quality = 1
                 size = 1
             }
             $Dto = [AdminConfigGeneratedImageDto]::new($Source)
+            $Dto.effort | Should -Be 'sample'
             $Dto.format | Should -Be 'sample'
             $Dto.progressive | Should -Be $true
             $Dto.quality | Should -Be 1
@@ -645,6 +670,7 @@ InModuleScope $ProjectName {
                 databaseCleanup = $true
                 generateMemories = $true
                 missingThumbnails = $true
+                removeStaleUploads = $true
                 startTime = 'sample'
                 syncQuotaUsage = $true
             }
@@ -653,6 +679,7 @@ InModuleScope $ProjectName {
             $Dto.databaseCleanup | Should -Be $true
             $Dto.generateMemories | Should -Be $true
             $Dto.missingThumbnails | Should -Be $true
+            $Dto.removeStaleUploads | Should -Be $true
             $Dto.startTime | Should -Be 'sample'
             $Dto.syncQuotaUsage | Should -Be $true
         }
@@ -706,9 +733,11 @@ InModuleScope $ProjectName {
         }
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
+                apprise = [pscustomobject]@{}
                 smtp = [pscustomobject]@{}
             }
             $Dto = [AdminConfigNotificationsDto]::new($Source)
+            $Dto.apprise.GetType().Name | Should -Be 'AdminConfigAppriseDto'
             $Dto.smtp.GetType().Name | Should -Be 'AdminConfigSmtpDto'
         }
     }
@@ -903,6 +932,27 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'AdminConfigUploadDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AdminConfigUploadDto]::new() | Should -BeOfType ([AdminConfigUploadDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                maxAge = 1
+                maxAppendSize = 1
+                maxSize = 1
+                minAppendSize = 1
+                minSize = 1
+            }
+            $Dto = [AdminConfigUploadDto]::new($Source)
+            $Dto.maxAge | Should -Be 1
+            $Dto.maxAppendSize | Should -Be 1
+            $Dto.maxSize | Should -Be 1
+            $Dto.minAppendSize | Should -Be 1
+            $Dto.minSize | Should -Be 1
+        }
+    }
+
     Describe 'AdminConfigUserDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [AdminConfigUserDto]::new() | Should -BeOfType ([AdminConfigUserDto])
@@ -944,6 +994,7 @@ InModuleScope $ProjectName {
                 templates = [pscustomobject]@{}
                 theme = [pscustomobject]@{}
                 trash = [pscustomobject]@{}
+                upload = [pscustomobject]@{}
                 user = [pscustomobject]@{}
             }
             $Dto = [AdminConfigDto]::new($Source)
@@ -969,7 +1020,44 @@ InModuleScope $ProjectName {
             $Dto.templates.GetType().Name | Should -Be 'AdminConfigTemplatesDto'
             $Dto.theme.GetType().Name | Should -Be 'AdminConfigThemeDto'
             $Dto.trash.GetType().Name | Should -Be 'AdminConfigTrashDto'
+            $Dto.upload.GetType().Name | Should -Be 'AdminConfigUploadDto'
             $Dto.user.GetType().Name | Should -Be 'AdminConfigUserDto'
+        }
+    }
+
+    Describe 'AdminConfigFieldSourceDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AdminConfigFieldSourceDto]::new() | Should -BeOfType ([AdminConfigFieldSourceDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                source = 'sample'
+                value = 'sample'
+            }
+            $Dto = [AdminConfigFieldSourceDto]::new($Source)
+            $Dto.source | Should -Be 'sample'
+            $Dto.value | Should -Be 'sample'
+        }
+    }
+
+    Describe 'AdminConfigFieldDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AdminConfigFieldDto]::new() | Should -BeOfType ([AdminConfigFieldDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                envName = 'sample'
+                isEditable = $true
+                key = 'sample'
+                sources = @([pscustomobject]@{})
+                value = 'sample'
+            }
+            $Dto = [AdminConfigFieldDto]::new($Source)
+            $Dto.envName | Should -Be 'sample'
+            $Dto.isEditable | Should -Be $true
+            $Dto.key | Should -Be 'sample'
+            @($Dto.sources).Count | Should -Be 1
+            $Dto.value | Should -Be 'sample'
         }
     }
 
@@ -1033,6 +1121,7 @@ InModuleScope $ProjectName {
                 hasSharedLink = $true
                 id = 'sample'
                 isActivityEnabled = $true
+                isPinned = $true
                 lastModifiedAssetTimestamp = ([datetime]'2024-01-02T03:04:05.0000000Z')
                 order = 'sample'
                 shared = $true
@@ -1051,6 +1140,7 @@ InModuleScope $ProjectName {
             $Dto.hasSharedLink | Should -Be $true
             $Dto.id | Should -Be 'sample'
             $Dto.isActivityEnabled | Should -Be $true
+            $Dto.isPinned | Should -Be $true
             $Dto.lastModifiedAssetTimestamp | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
             $Dto.order | Should -Be 'sample'
             $Dto.shared | Should -Be $true
@@ -1229,6 +1319,67 @@ InModuleScope $ProjectName {
             $Dto = [ApiKeyUpdateDto]::new($Source)
             $Dto.name | Should -Be 'sample'
             @($Dto.permissions).Count | Should -Be 2
+        }
+    }
+
+    Describe 'AppriseNotificationsResponse' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AppriseNotificationsResponse]::new() | Should -BeOfType ([AppriseNotificationsResponse])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                albumInvite = $true
+                albumUpdate = $true
+                enabled = $true
+                tag = 'sample'
+                urls = @('sample', 'sample')
+                useServerConfig = $true
+            }
+            $Dto = [AppriseNotificationsResponse]::new($Source)
+            $Dto.albumInvite | Should -Be $true
+            $Dto.albumUpdate | Should -Be $true
+            $Dto.enabled | Should -Be $true
+            $Dto.tag | Should -Be 'sample'
+            @($Dto.urls).Count | Should -Be 2
+            $Dto.useServerConfig | Should -Be $true
+        }
+    }
+
+    Describe 'AppriseNotificationsUpdate' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AppriseNotificationsUpdate]::new() | Should -BeOfType ([AppriseNotificationsUpdate])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                albumInvite = $true
+                albumUpdate = $true
+                enabled = $true
+                tag = 'sample'
+                urls = @('sample', 'sample')
+                useServerConfig = $true
+            }
+            $Dto = [AppriseNotificationsUpdate]::new($Source)
+            $Dto.albumInvite | Should -Be $true
+            $Dto.albumUpdate | Should -Be $true
+            $Dto.enabled | Should -Be $true
+            $Dto.tag | Should -Be 'sample'
+            @($Dto.urls).Count | Should -Be 2
+            $Dto.useServerConfig | Should -Be $true
+        }
+    }
+
+    Describe 'AppriseTagsResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AppriseTagsResponseDto]::new() | Should -BeOfType ([AppriseTagsResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                enabled = $true
+                tags = @('sample', 'sample')
+            }
+            $Dto = [AppriseTagsResponseDto]::new($Source)
+            $Dto.enabled | Should -Be $true
+            @($Dto.tags).Count | Should -Be 2
         }
     }
 
@@ -1478,6 +1629,89 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'PersonOtherResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [PersonOtherResponseDto]::new() | Should -BeOfType ([PersonOtherResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                birthDate = 'sample'
+                name = 'sample'
+                role = 'sample'
+                sharedById = 'sample'
+            }
+            $Dto = [PersonOtherResponseDto]::new($Source)
+            $Dto.birthDate | Should -Be 'sample'
+            $Dto.name | Should -Be 'sample'
+            $Dto.role | Should -Be 'sample'
+            $Dto.sharedById | Should -Be 'sample'
+        }
+    }
+
+    Describe 'PeopleUserResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [PeopleUserResponseDto]::new() | Should -BeOfType ([PeopleUserResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                avatarColor = 'sample'
+                email = 'sample'
+                id = 'sample'
+                name = 'sample'
+                profileChangedAt = ([datetime]'2024-01-02T03:04:05.0000000Z')
+                profileImagePath = 'sample'
+                role = 'sample'
+            }
+            $Dto = [PeopleUserResponseDto]::new($Source)
+            $Dto.avatarColor | Should -Be 'sample'
+            $Dto.email | Should -Be 'sample'
+            $Dto.id | Should -Be 'sample'
+            $Dto.name | Should -Be 'sample'
+            $Dto.profileChangedAt | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
+            $Dto.profileImagePath | Should -Be 'sample'
+            $Dto.role | Should -Be 'sample'
+        }
+        It 'Should return the id from ToString' {
+            [PeopleUserResponseDto]::new([pscustomobject]@{ id = 'sample' }).ToString() | Should -Be 'sample'
+        }
+    }
+
+    Describe 'PersonResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [PersonResponseDto]::new() | Should -BeOfType ([PersonResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                birthDate = 'sample'
+                color = 'sample'
+                id = 'sample'
+                isFavorite = $true
+                isHidden = $true
+                name = 'sample'
+                otherPeople = @([pscustomobject]@{})
+                sharedBy = @([pscustomobject]@{})
+                sharedWith = @([pscustomobject]@{})
+                thumbnailPath = 'sample'
+                updatedAt = ([datetime]'2024-01-02T03:04:05.0000000Z')
+            }
+            $Dto = [PersonResponseDto]::new($Source)
+            $Dto.birthDate | Should -Be 'sample'
+            $Dto.color | Should -Be 'sample'
+            $Dto.id | Should -Be 'sample'
+            $Dto.isFavorite | Should -Be $true
+            $Dto.isHidden | Should -Be $true
+            $Dto.name | Should -Be 'sample'
+            @($Dto.otherPeople).Count | Should -Be 1
+            @($Dto.sharedBy).Count | Should -Be 1
+            @($Dto.sharedWith).Count | Should -Be 1
+            $Dto.thumbnailPath | Should -Be 'sample'
+            $Dto.updatedAt | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
+        }
+        It 'Should return the id from ToString' {
+            [PersonResponseDto]::new([pscustomobject]@{ id = 'sample' }).ToString() | Should -Be 'sample'
+        }
+    }
+
     Describe 'AssetFaceResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [AssetFaceResponseDto]::new() | Should -BeOfType ([AssetFaceResponseDto])
@@ -1491,7 +1725,7 @@ InModuleScope $ProjectName {
                 id = 'sample'
                 imageHeight = 1
                 imageWidth = 1
-                person = 'sample'
+                person = [pscustomobject]@{}
                 sourceType = 'sample'
             }
             $Dto = [AssetFaceResponseDto]::new($Source)
@@ -1502,7 +1736,7 @@ InModuleScope $ProjectName {
             $Dto.id | Should -Be 'sample'
             $Dto.imageHeight | Should -Be 1
             $Dto.imageWidth | Should -Be 1
-            $Dto.person | Should -Be 'sample'
+            $Dto.person.GetType().Name | Should -Be 'PersonResponseDto'
             $Dto.sourceType | Should -Be 'sample'
         }
         It 'Should return the id from ToString' {
@@ -1881,86 +2115,23 @@ InModuleScope $ProjectName {
         }
     }
 
-    Describe 'PersonOtherResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+    Describe 'AssetStackResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
-            [PersonOtherResponseDto]::new() | Should -BeOfType ([PersonOtherResponseDto])
+            [AssetStackResponseDto]::new() | Should -BeOfType ([AssetStackResponseDto])
         }
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
-                birthDate = 'sample'
-                name = 'sample'
-                role = 'sample'
-                sharedById = 'sample'
-            }
-            $Dto = [PersonOtherResponseDto]::new($Source)
-            $Dto.birthDate | Should -Be 'sample'
-            $Dto.name | Should -Be 'sample'
-            $Dto.role | Should -Be 'sample'
-            $Dto.sharedById | Should -Be 'sample'
-        }
-    }
-
-    Describe 'PeopleUserResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
-        It 'Should create an instance with the default constructor' {
-            [PeopleUserResponseDto]::new() | Should -BeOfType ([PeopleUserResponseDto])
-        }
-        It 'Should map every property from a source object' {
-            $Source = [pscustomobject]@{
-                avatarColor = 'sample'
-                email = 'sample'
+                assetCount = 1
                 id = 'sample'
-                name = 'sample'
-                profileChangedAt = ([datetime]'2024-01-02T03:04:05.0000000Z')
-                profileImagePath = 'sample'
-                role = 'sample'
+                primaryAssetId = 'sample'
             }
-            $Dto = [PeopleUserResponseDto]::new($Source)
-            $Dto.avatarColor | Should -Be 'sample'
-            $Dto.email | Should -Be 'sample'
+            $Dto = [AssetStackResponseDto]::new($Source)
+            $Dto.assetCount | Should -Be 1
             $Dto.id | Should -Be 'sample'
-            $Dto.name | Should -Be 'sample'
-            $Dto.profileChangedAt | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
-            $Dto.profileImagePath | Should -Be 'sample'
-            $Dto.role | Should -Be 'sample'
+            $Dto.primaryAssetId | Should -Be 'sample'
         }
         It 'Should return the id from ToString' {
-            [PeopleUserResponseDto]::new([pscustomobject]@{ id = 'sample' }).ToString() | Should -Be 'sample'
-        }
-    }
-
-    Describe 'PersonResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
-        It 'Should create an instance with the default constructor' {
-            [PersonResponseDto]::new() | Should -BeOfType ([PersonResponseDto])
-        }
-        It 'Should map every property from a source object' {
-            $Source = [pscustomobject]@{
-                birthDate = 'sample'
-                color = 'sample'
-                id = 'sample'
-                isFavorite = $true
-                isHidden = $true
-                name = 'sample'
-                otherPeople = @([pscustomobject]@{})
-                sharedBy = @([pscustomobject]@{})
-                sharedWith = @([pscustomobject]@{})
-                thumbnailPath = 'sample'
-                updatedAt = ([datetime]'2024-01-02T03:04:05.0000000Z')
-            }
-            $Dto = [PersonResponseDto]::new($Source)
-            $Dto.birthDate | Should -Be 'sample'
-            $Dto.color | Should -Be 'sample'
-            $Dto.id | Should -Be 'sample'
-            $Dto.isFavorite | Should -Be $true
-            $Dto.isHidden | Should -Be $true
-            $Dto.name | Should -Be 'sample'
-            @($Dto.otherPeople).Count | Should -Be 1
-            @($Dto.sharedBy).Count | Should -Be 1
-            @($Dto.sharedWith).Count | Should -Be 1
-            $Dto.thumbnailPath | Should -Be 'sample'
-            $Dto.updatedAt | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
-        }
-        It 'Should return the id from ToString' {
-            [PersonResponseDto]::new([pscustomobject]@{ id = 'sample' }).ToString() | Should -Be 'sample'
+            [AssetStackResponseDto]::new([pscustomobject]@{ id = 'sample' }).ToString() | Should -Be 'sample'
         }
     }
 
@@ -2022,8 +2193,7 @@ InModuleScope $ProjectName {
                 owner = [pscustomobject]@{}
                 ownerId = 'sample'
                 people = @([pscustomobject]@{})
-                resized = $true
-                stack = 'sample'
+                stack = [pscustomobject]@{}
                 tags = @([pscustomobject]@{})
                 thumbhash = 'sample'
                 type = 'sample'
@@ -2056,8 +2226,7 @@ InModuleScope $ProjectName {
             $Dto.owner.GetType().Name | Should -Be 'UserResponseDto'
             $Dto.ownerId | Should -Be 'sample'
             @($Dto.people).Count | Should -Be 1
-            $Dto.resized | Should -Be $true
-            $Dto.stack | Should -Be 'sample'
+            $Dto.stack.GetType().Name | Should -Be 'AssetStackResponseDto'
             @($Dto.tags).Count | Should -Be 1
             $Dto.thumbhash | Should -Be 'sample'
             $Dto.type | Should -Be 'sample'
@@ -2067,26 +2236,6 @@ InModuleScope $ProjectName {
         }
         It 'Should return the id from ToString' {
             [AssetResponseDto]::new([pscustomobject]@{ id = 'sample' }).ToString() | Should -Be 'sample'
-        }
-    }
-
-    Describe 'AssetStackResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
-        It 'Should create an instance with the default constructor' {
-            [AssetStackResponseDto]::new() | Should -BeOfType ([AssetStackResponseDto])
-        }
-        It 'Should map every property from a source object' {
-            $Source = [pscustomobject]@{
-                assetCount = 1
-                id = 'sample'
-                primaryAssetId = 'sample'
-            }
-            $Dto = [AssetStackResponseDto]::new($Source)
-            $Dto.assetCount | Should -Be 1
-            $Dto.id | Should -Be 'sample'
-            $Dto.primaryAssetId | Should -Be 'sample'
-        }
-        It 'Should return the id from ToString' {
-            [AssetStackResponseDto]::new([pscustomobject]@{ id = 'sample' }).ToString() | Should -Be 'sample'
         }
     }
 
@@ -2104,6 +2253,47 @@ InModuleScope $ProjectName {
             $Dto.images | Should -Be 1
             $Dto.total | Should -Be 1
             $Dto.videos | Should -Be 1
+        }
+    }
+
+    Describe 'AuthCodeCreateDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AuthCodeCreateDto]::new() | Should -BeOfType ([AuthCodeCreateDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                codeChallenge = 'sample'
+            }
+            $Dto = [AuthCodeCreateDto]::new($Source)
+            $Dto.codeChallenge | Should -Be 'sample'
+        }
+    }
+
+    Describe 'AuthCodeExchangeDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AuthCodeExchangeDto]::new() | Should -BeOfType ([AuthCodeExchangeDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                code = 'sample'
+                codeVerifier = 'sample'
+            }
+            $Dto = [AuthCodeExchangeDto]::new($Source)
+            $Dto.code | Should -Be 'sample'
+            $Dto.codeVerifier | Should -Be 'sample'
+        }
+    }
+
+    Describe 'AuthCodeResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AuthCodeResponseDto]::new() | Should -BeOfType ([AuthCodeResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                code = 'sample'
+            }
+            $Dto = [AuthCodeResponseDto]::new($Source)
+            $Dto.code | Should -Be 'sample'
         }
     }
 
@@ -4857,55 +5047,6 @@ InModuleScope $ProjectName {
         }
     }
 
-    Describe 'SearchFacetCountResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
-        It 'Should create an instance with the default constructor' {
-            [SearchFacetCountResponseDto]::new() | Should -BeOfType ([SearchFacetCountResponseDto])
-        }
-        It 'Should map every property from a source object' {
-            $Source = [pscustomobject]@{
-                count = 1
-                value = 'sample'
-            }
-            $Dto = [SearchFacetCountResponseDto]::new($Source)
-            $Dto.count | Should -Be 1
-            $Dto.value | Should -Be 'sample'
-        }
-    }
-
-    Describe 'SearchFacetResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
-        It 'Should create an instance with the default constructor' {
-            [SearchFacetResponseDto]::new() | Should -BeOfType ([SearchFacetResponseDto])
-        }
-        It 'Should map every property from a source object' {
-            $Source = [pscustomobject]@{
-                counts = @([pscustomobject]@{})
-                fieldName = 'sample'
-            }
-            $Dto = [SearchFacetResponseDto]::new($Source)
-            @($Dto.counts).Count | Should -Be 1
-            $Dto.fieldName | Should -Be 'sample'
-        }
-    }
-
-    Describe 'SearchAlbumResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
-        It 'Should create an instance with the default constructor' {
-            [SearchAlbumResponseDto]::new() | Should -BeOfType ([SearchAlbumResponseDto])
-        }
-        It 'Should map every property from a source object' {
-            $Source = [pscustomobject]@{
-                count = 1
-                facets = @([pscustomobject]@{})
-                items = @([pscustomobject]@{})
-                total = 1
-            }
-            $Dto = [SearchAlbumResponseDto]::new($Source)
-            $Dto.count | Should -Be 1
-            @($Dto.facets).Count | Should -Be 1
-            @($Dto.items).Count | Should -Be 1
-            $Dto.total | Should -Be 1
-        }
-    }
-
     Describe 'SearchAssetResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [SearchAssetResponseDto]::new() | Should -BeOfType ([SearchAssetResponseDto])
@@ -4913,19 +5054,15 @@ InModuleScope $ProjectName {
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
                 count = 1
-                facets = @([pscustomobject]@{})
                 items = @([pscustomobject]@{})
                 nextCursor = 'sample'
                 nextPage = 'sample'
-                total = 1
             }
             $Dto = [SearchAssetResponseDto]::new($Source)
             $Dto.count | Should -Be 1
-            @($Dto.facets).Count | Should -Be 1
             @($Dto.items).Count | Should -Be 1
             $Dto.nextCursor | Should -Be 'sample'
             $Dto.nextPage | Should -Be 'sample'
-            $Dto.total | Should -Be 1
         }
     }
 
@@ -4965,11 +5102,9 @@ InModuleScope $ProjectName {
         }
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
-                albums = [pscustomobject]@{}
                 assets = [pscustomobject]@{}
             }
             $Dto = [SearchResponseDto]::new($Source)
-            $Dto.albums.GetType().Name | Should -Be 'SearchAlbumResponseDto'
             $Dto.assets.GetType().Name | Should -Be 'SearchAssetResponseDto'
         }
     }
@@ -5102,7 +5237,6 @@ InModuleScope $ProjectName {
         }
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
-                backups = $true
                 configFile = $true
                 duplicateDetection = $true
                 email = $true
@@ -5121,7 +5255,6 @@ InModuleScope $ProjectName {
                 trash = $true
             }
             $Dto = [ServerFeaturesDto]::new($Source)
-            $Dto.backups | Should -Be $true
             $Dto.configFile | Should -Be $true
             $Dto.duplicateDetection | Should -Be $true
             $Dto.email | Should -Be $true
@@ -5565,6 +5698,7 @@ InModuleScope $ProjectName {
                 country = 'sample'
                 createdAfter = ([datetime]'2024-01-02T03:04:05.0000000Z')
                 createdBefore = ([datetime]'2024-01-02T03:04:05.0000000Z')
+                cursor = 'sample'
                 filter = [pscustomobject]@{}
                 isEncoded = $true
                 isFavorite = $true
@@ -5602,6 +5736,7 @@ InModuleScope $ProjectName {
             $Dto.country | Should -Be 'sample'
             $Dto.createdAfter | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
             $Dto.createdBefore | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
+            $Dto.cursor | Should -Be 'sample'
             $Dto.filter.GetType().Name | Should -Be 'SearchFilter'
             $Dto.isEncoded | Should -Be $true
             $Dto.isFavorite | Should -Be $true
@@ -5747,6 +5882,74 @@ InModuleScope $ProjectName {
             $Dto.updatedAfter | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
             $Dto.updatedBefore | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
             $Dto.visibility | Should -Be 'sample'
+        }
+    }
+
+    Describe 'StorageTemplatePresetDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [StorageTemplatePresetDto]::new() | Should -BeOfType ([StorageTemplatePresetDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                preview = 'sample'
+                template = 'sample'
+            }
+            $Dto = [StorageTemplatePresetDto]::new($Source)
+            $Dto.preview | Should -Be 'sample'
+            $Dto.template | Should -Be 'sample'
+        }
+    }
+
+    Describe 'StorageTemplateOptionsResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [StorageTemplateOptionsResponseDto]::new() | Should -BeOfType ([StorageTemplateOptionsResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                dayOptions = @('sample', 'sample')
+                hourOptions = @('sample', 'sample')
+                minuteOptions = @('sample', 'sample')
+                monthOptions = @('sample', 'sample')
+                presets = @([pscustomobject]@{})
+                secondOptions = @('sample', 'sample')
+                weekOptions = @('sample', 'sample')
+                yearOptions = @('sample', 'sample')
+            }
+            $Dto = [StorageTemplateOptionsResponseDto]::new($Source)
+            @($Dto.dayOptions).Count | Should -Be 2
+            @($Dto.hourOptions).Count | Should -Be 2
+            @($Dto.minuteOptions).Count | Should -Be 2
+            @($Dto.monthOptions).Count | Should -Be 2
+            @($Dto.presets).Count | Should -Be 1
+            @($Dto.secondOptions).Count | Should -Be 2
+            @($Dto.weekOptions).Count | Should -Be 2
+            @($Dto.yearOptions).Count | Should -Be 2
+        }
+    }
+
+    Describe 'StorageTemplatePreviewDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [StorageTemplatePreviewDto]::new() | Should -BeOfType ([StorageTemplatePreviewDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                template = 'sample'
+            }
+            $Dto = [StorageTemplatePreviewDto]::new($Source)
+            $Dto.template | Should -Be 'sample'
+        }
+    }
+
+    Describe 'StorageTemplatePreviewResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [StorageTemplatePreviewResponseDto]::new() | Should -BeOfType ([StorageTemplatePreviewResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                preview = 'sample'
+            }
+            $Dto = [StorageTemplatePreviewResponseDto]::new($Source)
+            $Dto.preview | Should -Be 'sample'
         }
     }
 
@@ -5931,6 +6134,38 @@ InModuleScope $ProjectName {
         }
         It 'Should return the id from ToString' {
             [SyncAlbumV2]::new([pscustomobject]@{ id = 'sample' }).ToString() | Should -Be 'sample'
+        }
+    }
+
+    Describe 'SyncAlbumV3' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [SyncAlbumV3]::new() | Should -BeOfType ([SyncAlbumV3])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                createdAt = ([datetime]'2024-01-02T03:04:05.0000000Z')
+                description = 'sample'
+                id = 'sample'
+                isActivityEnabled = $true
+                isPinned = $true
+                name = 'sample'
+                order = 'sample'
+                thumbnailAssetId = 'sample'
+                updatedAt = ([datetime]'2024-01-02T03:04:05.0000000Z')
+            }
+            $Dto = [SyncAlbumV3]::new($Source)
+            $Dto.createdAt | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
+            $Dto.description | Should -Be 'sample'
+            $Dto.id | Should -Be 'sample'
+            $Dto.isActivityEnabled | Should -Be $true
+            $Dto.isPinned | Should -Be $true
+            $Dto.name | Should -Be 'sample'
+            $Dto.order | Should -Be 'sample'
+            $Dto.thumbnailAssetId | Should -Be 'sample'
+            $Dto.updatedAt | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
+        }
+        It 'Should return the id from ToString' {
+            [SyncAlbumV3]::new([pscustomobject]@{ id = 'sample' }).ToString() | Should -Be 'sample'
         }
     }
 
@@ -6569,6 +6804,19 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'SyncPendingResetV1' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [SyncPendingResetV1]::new() | Should -BeOfType ([SyncPendingResetV1])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                type = 'sample'
+            }
+            $Dto = [SyncPendingResetV1]::new($Source)
+            $Dto.type | Should -Be 'sample'
+        }
+    }
+
     Describe 'SyncPersonDeleteV1' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [SyncPersonDeleteV1]::new() | Should -BeOfType ([SyncPersonDeleteV1])
@@ -6819,6 +7067,34 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'TagsForAssetsDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [TagsForAssetsDto]::new() | Should -BeOfType ([TagsForAssetsDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                assetIds = @('sample', 'sample')
+            }
+            $Dto = [TagsForAssetsDto]::new($Source)
+            @($Dto.assetIds).Count | Should -Be 2
+        }
+    }
+
+    Describe 'TagsForAssetsResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [TagsForAssetsResponseDto]::new() | Should -BeOfType ([TagsForAssetsResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                assetIds = @('sample', 'sample')
+                tagId = 'sample'
+            }
+            $Dto = [TagsForAssetsResponseDto]::new($Source)
+            @($Dto.assetIds).Count | Should -Be 2
+            $Dto.tagId | Should -Be 'sample'
+        }
+    }
+
     Describe 'TagsResponse' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [TagsResponse]::new() | Should -BeOfType ([TagsResponse])
@@ -6940,7 +7216,7 @@ InModuleScope $ProjectName {
                 ownerId = @('sample', 'sample')
                 projectionType = @('sample', 'sample')
                 ratio = @(1.5, 1.5)
-                stack = @('sample', 'sample')
+                stack = @(@('sample', 'sample'), @('sample', 'sample'))
                 thumbhash = @('sample', 'sample')
                 visibility = @('sample', 'sample')
             }
@@ -7005,6 +7281,7 @@ InModuleScope $ProjectName {
                 albumThumbnailAssetId = 'sample'
                 description = 'sample'
                 isActivityEnabled = $true
+                isPinned = $true
                 order = 'sample'
             }
             $Dto = [UpdateAlbumDto]::new($Source)
@@ -7012,6 +7289,7 @@ InModuleScope $ProjectName {
             $Dto.albumThumbnailAssetId | Should -Be 'sample'
             $Dto.description | Should -Be 'sample'
             $Dto.isActivityEnabled | Should -Be $true
+            $Dto.isPinned | Should -Be $true
             $Dto.order | Should -Be 'sample'
         }
     }
@@ -7073,6 +7351,31 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'UploadAssetData' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [UploadAssetData]::new() | Should -BeOfType ([UploadAssetData])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                'file-created-at' = ([datetime]'2024-01-02T03:04:05.0000000Z')
+                'file-modified-at' = ([datetime]'2024-01-02T03:04:05.0000000Z')
+                'i-cloud-id' = 'sample'
+                'is-favorite' = $true
+                'live-photo-video-id' = 'sample'
+                'original-file-name' = 'sample'
+                visibility = 'sample'
+            }
+            $Dto = [UploadAssetData]::new($Source)
+            $Dto.'file-created-at' | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
+            $Dto.'file-modified-at' | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
+            $Dto.'i-cloud-id' | Should -Be 'sample'
+            $Dto.'is-favorite' | Should -Be $true
+            $Dto.'live-photo-video-id' | Should -Be 'sample'
+            $Dto.'original-file-name' | Should -Be 'sample'
+            $Dto.visibility | Should -Be 'sample'
+        }
+    }
+
     Describe 'UserAdminCreateDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [UserAdminCreateDto]::new() | Should -BeOfType ([UserAdminCreateDto])
@@ -7117,6 +7420,23 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'UserLicense' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [UserLicense]::new() | Should -BeOfType ([UserLicense])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                activatedAt = ([datetime]'2024-01-02T03:04:05.0000000Z')
+                activationKey = 'sample'
+                licenseKey = 'sample'
+            }
+            $Dto = [UserLicense]::new($Source)
+            $Dto.activatedAt | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
+            $Dto.activationKey | Should -Be 'sample'
+            $Dto.licenseKey | Should -Be 'sample'
+        }
+    }
+
     Describe 'UserAdminResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [UserAdminResponseDto]::new() | Should -BeOfType ([UserAdminResponseDto])
@@ -7130,7 +7450,7 @@ InModuleScope $ProjectName {
                 email = 'sample'
                 id = 'sample'
                 isAdmin = $true
-                license = 'sample'
+                license = [pscustomobject]@{}
                 name = 'sample'
                 oauthId = 'sample'
                 profileChangedAt = ([datetime]'2024-01-02T03:04:05.0000000Z')
@@ -7150,7 +7470,7 @@ InModuleScope $ProjectName {
             $Dto.email | Should -Be 'sample'
             $Dto.id | Should -Be 'sample'
             $Dto.isAdmin | Should -Be $true
-            $Dto.license | Should -Be 'sample'
+            $Dto.license.GetType().Name | Should -Be 'UserLicense'
             $Dto.name | Should -Be 'sample'
             $Dto.oauthId | Should -Be 'sample'
             $Dto.profileChangedAt | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
@@ -7193,6 +7513,19 @@ InModuleScope $ProjectName {
             $Dto.quotaSizeInBytes | Should -Be 1
             $Dto.shouldChangePassword | Should -Be $true
             $Dto.storageLabel | Should -Be 'sample'
+        }
+    }
+
+    Describe 'UserConfigAppriseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [UserConfigAppriseDto]::new() | Should -BeOfType ([UserConfigAppriseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                enabled = $true
+            }
+            $Dto = [UserConfigAppriseDto]::new($Source)
+            $Dto.enabled | Should -Be $true
         }
     }
 
@@ -7380,9 +7713,11 @@ InModuleScope $ProjectName {
         }
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
+                apprise = [pscustomobject]@{}
                 smtp = [pscustomobject]@{}
             }
             $Dto = [UserConfigNotificationsDto]::new($Source)
+            $Dto.apprise.GetType().Name | Should -Be 'UserConfigAppriseDto'
             $Dto.smtp.GetType().Name | Should -Be 'UserConfigSmtpDto'
         }
     }
@@ -7525,23 +7860,6 @@ InModuleScope $ProjectName {
         }
     }
 
-    Describe 'UserLicense' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
-        It 'Should create an instance with the default constructor' {
-            [UserLicense]::new() | Should -BeOfType ([UserLicense])
-        }
-        It 'Should map every property from a source object' {
-            $Source = [pscustomobject]@{
-                activatedAt = ([datetime]'2024-01-02T03:04:05.0000000Z')
-                activationKey = 'sample'
-                licenseKey = 'sample'
-            }
-            $Dto = [UserLicense]::new($Source)
-            $Dto.activatedAt | Should -Be ([datetime]'2024-01-02T03:04:05.0000000Z')
-            $Dto.activationKey | Should -Be 'sample'
-            $Dto.licenseKey | Should -Be 'sample'
-        }
-    }
-
     Describe 'UserPreferencesResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [UserPreferencesResponseDto]::new() | Should -BeOfType ([UserPreferencesResponseDto])
@@ -7549,6 +7867,7 @@ InModuleScope $ProjectName {
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
                 albums = [pscustomobject]@{}
+                appriseNotifications = [pscustomobject]@{}
                 cast = [pscustomobject]@{}
                 download = [pscustomobject]@{}
                 emailNotifications = [pscustomobject]@{}
@@ -7563,6 +7882,7 @@ InModuleScope $ProjectName {
             }
             $Dto = [UserPreferencesResponseDto]::new($Source)
             $Dto.albums.GetType().Name | Should -Be 'AlbumsResponse'
+            $Dto.appriseNotifications.GetType().Name | Should -Be 'AppriseNotificationsResponse'
             $Dto.cast.GetType().Name | Should -Be 'CastResponse'
             $Dto.download.GetType().Name | Should -Be 'DownloadResponse'
             $Dto.emailNotifications.GetType().Name | Should -Be 'EmailNotificationsResponse'
@@ -7584,6 +7904,7 @@ InModuleScope $ProjectName {
         It 'Should map every property from a source object' {
             $Source = [pscustomobject]@{
                 albums = [pscustomobject]@{}
+                appriseNotifications = [pscustomobject]@{}
                 avatar = [pscustomobject]@{}
                 cast = [pscustomobject]@{}
                 download = [pscustomobject]@{}
@@ -7599,6 +7920,7 @@ InModuleScope $ProjectName {
             }
             $Dto = [UserPreferencesUpdateDto]::new($Source)
             $Dto.albums.GetType().Name | Should -Be 'AlbumsUpdate'
+            $Dto.appriseNotifications.GetType().Name | Should -Be 'AppriseNotificationsUpdate'
             $Dto.avatar.GetType().Name | Should -Be 'AvatarUpdate'
             $Dto.cast.GetType().Name | Should -Be 'CastUpdate'
             $Dto.download.GetType().Name | Should -Be 'DownloadUpdate'
@@ -7623,13 +7945,11 @@ InModuleScope $ProjectName {
                 avatarColor = 'sample'
                 email = 'sample'
                 name = 'sample'
-                password = 'sample'
             }
             $Dto = [UserUpdateMeDto]::new($Source)
             $Dto.avatarColor | Should -Be 'sample'
             $Dto.email | Should -Be 'sample'
             $Dto.name | Should -Be 'sample'
-            $Dto.password | Should -Be 'sample'
         }
     }
 
@@ -7688,6 +8008,48 @@ InModuleScope $ProjectName {
             }
             $Dto = [ValidateLibraryResponseDto]::new($Source)
             @($Dto.importPaths).Count | Should -Be 1
+        }
+    }
+
+    Describe 'ValidationIssueDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [ValidationIssueDto]::new() | Should -BeOfType ([ValidationIssueDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                code = 'sample'
+                exact = $true
+                format = 'sample'
+                inclusive = $true
+                maximum = 1.5
+                message = 'sample'
+                minimum = 1.5
+                path = @('sample', 'sample')
+            }
+            $Dto = [ValidationIssueDto]::new($Source)
+            $Dto.code | Should -Be 'sample'
+            $Dto.exact | Should -Be $true
+            $Dto.format | Should -Be 'sample'
+            $Dto.inclusive | Should -Be $true
+            $Dto.maximum | Should -Be 1.5
+            $Dto.message | Should -Be 'sample'
+            $Dto.minimum | Should -Be 1.5
+            @($Dto.path).Count | Should -Be 2
+        }
+    }
+
+    Describe 'ValidationErrorResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [ValidationErrorResponseDto]::new() | Should -BeOfType ([ValidationErrorResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                errors = @([pscustomobject]@{})
+                message = 'sample'
+            }
+            $Dto = [ValidationErrorResponseDto]::new($Source)
+            @($Dto.errors).Count | Should -Be 1
+            $Dto.message | Should -Be 'sample'
         }
     }
 

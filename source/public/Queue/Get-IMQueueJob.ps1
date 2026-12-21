@@ -15,7 +15,7 @@
         storageTemplateMigration, migration, search, sidecar, library, notifications, backupDatabase, ocr, workflow
     .PARAMETER Status
         Filter jobs by their current status. Valid values include:
-        waiting, active, completed, failed, delayed, paused
+        waiting, active, completed, failed, delayed
     .EXAMPLE
         Get-IMQueueJob -Name thumbnailGeneration
 
@@ -48,7 +48,7 @@
         $Name,
 
         [Parameter()]
-        [ValidateSet('waiting', 'active', 'completed', 'failed', 'delayed', 'paused')]
+        [ValidateSet('waiting', 'active', 'completed', 'failed', 'delayed')]
         [string[]]
         $Status
     )

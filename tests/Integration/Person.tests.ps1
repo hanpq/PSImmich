@@ -163,16 +163,15 @@ Describe 'Person' -Tag 'Integration' {
             $Result = Get-IMPerson -Id $script:Person.id
             ([datetime]$Result.birthDate).Date | Should -Be ([datetime]'1990-06-15').Date
         }
-        # The bulk endpoint accepts avatarColor but 3.3.6 does not reflect it on GET /people, so assert the per-item result instead.
-        It 'Should accept each avatar color from the spec enum' {
-            foreach ($Color in @('primary', 'red', 'amber'))
+        It 'Should accept hexadecimal person colors' {
+            foreach ($Color in @('#FF0000', '#0F0', '#0000FFFF'))
             {
                 $Result = Set-IMPerson -Id $script:Person.id -Color $Color
-                $Result.success | Should -BeTrue -Because "avatar color '$Color' should be accepted"
+                $Result.success | Should -BeTrue -Because "hexadecimal color '$Color' should be accepted"
             }
         }
-        It 'Should reject a color outside the spec enum' {
-            { Set-IMPerson -Id $script:Person.id -Color '#FF0000' } | Should -Throw
+        It 'Should reject non-hexadecimal person colors' {
+            { Set-IMPerson -Id $script:Person.id -Color 'amber' } | Should -Throw
         }
         It 'Should update the favorite flag' {
             Set-IMPerson -Id $script:Person.id -IsFavorite $true | Out-Null

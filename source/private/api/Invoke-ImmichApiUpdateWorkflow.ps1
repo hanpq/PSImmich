@@ -12,7 +12,7 @@ function Invoke-ImmichApiUpdateWorkflow
 
     $RelativePath = '/workflows/' + [uri]::EscapeDataString($Id)
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

@@ -6,7 +6,7 @@ function Invoke-ImmichApiGetWorkflowLogs
     param(
         [datetime]$Before,
         [Parameter(Mandatory)][string]$Id,
-        [int]$Limit,
+        [long]$Limit,
         [ValidateSet('completed', 'halted', 'error')][string]$Result,
         [ImmichSession]$ImmichSession = $null
     )

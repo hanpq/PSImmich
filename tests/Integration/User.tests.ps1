@@ -22,38 +22,51 @@ BeforeDiscovery {
 }
 
 Describe 'User' -Tag 'Integration' {
-    # Intentionally excluded: Set-IMUser -Password and -QuotaSizeInBytes, and Remove-IMUser -Force (not reversible by the test).
-    # User changes are limited to the persistent psimtest-persistent-* accounts and are always reverted.
+    # All account, profile and preference mutations use run-owned disposable users.
     BeforeAll {
+        $script:TestUsers = [System.Collections.Generic.List[object]]::new()
         Connect-Immich -BaseURL $env:PSIMMICHURI -AccessToken $env:PSIMMICHAPIKEY
+        $script:AdminSession = Get-IMSession
         $Me = Get-IMUser -Me
         $MyId = $Me.id
-        $ExportPath = Join-Path $PSScriptRoot 'ProfileExport'
+        $RunId = [guid]::NewGuid().ToString('N')
+        $ExportPath = Join-Path ([System.IO.Path]::GetTempPath()) "psimmich-user-$RunId"
         New-Item -Path $ExportPath -ItemType Directory -Force | Out-Null
 
-        # Persistent accounts that survive between runs. They are created once and reused. A trashed one is restored first.
         $Local, $Domain = $Me.email -split '@'
-        $script:PersistentUsers = foreach ($Index in 1..2)
+        foreach ($Index in 1..2)
         {
-            $PersistentEmail = "$Local+psimtest-persistent-$Index@$Domain"
-            $Existing = Get-IMUser -IncludeDeleted | Where-Object email -eq $PersistentEmail | Select-Object -First 1
-            if ($Existing)
+            $Email = "$Local+psimtest-$RunId-$Index@$Domain"
+            $Password = ConvertTo-SecureString -String ([guid]::NewGuid().ToString('N') + 'Aa1!') -AsPlainText -Force
+            $User = New-IMUser -Email $Email -Name "PSImmich-$RunId-$Index" -Password $Password -Notify:$false -ShouldChangePassword:$false
+            $script:TestUsers.Add($User)
+            if ($Index -eq 1)
             {
-                if ($Existing.deletedAt)
-                {
-                    Restore-IMUser -Id $Existing.id | Out-Null
-                }
-                $Existing
-            }
-            else
-            {
-                $Password = [guid]::NewGuid().ToString('N') + 'Aa1!'
-                New-IMUser -Email $PersistentEmail -Name "PSImmich-Persistent-$Index" -Password (ConvertTo-SecureString -String $Password -AsPlainText -Force) -Notify:$false
+                $script:ProfileCredential = [pscredential]::new($Email, $Password)
             }
         }
     }
     AfterAll {
-        Remove-Item -Path $ExportPath -Recurse -Force -ErrorAction SilentlyContinue
+        $CleanupErrors = [System.Collections.Generic.List[string]]::new()
+        foreach ($User in $script:TestUsers)
+        {
+            try
+            {
+                Remove-IMUser -Id $User.id -Force -Session $script:AdminSession -Confirm:$false -ErrorAction Stop
+            }
+            catch
+            {
+                $CleanupErrors.Add("User '$($User.id)': $($_.Exception.Message)")
+            }
+        }
+        if ($ExportPath -and (Test-Path -LiteralPath $ExportPath))
+        {
+            Remove-Item -LiteralPath $ExportPath -Recurse -Force -ErrorAction Stop
+        }
+        if ($CleanupErrors.Count)
+        {
+            throw "User integration cleanup failed: $($CleanupErrors -join '; ')"
+        }
     }
 
     Context 'Get-IMUser' -Tag 'Get-IMUser' {
@@ -87,7 +100,7 @@ Describe 'User' -Tag 'Integration' {
         It 'Should return the current user when using -Me' {
             $Result = Get-IMUser -Me
             $Result | Should -HaveCount 1
-            $Result.GetType().Name | Should -Be 'UserResponseDto'
+            $Result.GetType().Name | Should -Be 'UserAdminResponseDto'
             $Result.id | Should -Be $MyId
             $Result.email | Should -Not -BeNullOrEmpty
         }
@@ -176,79 +189,65 @@ Describe 'User' -Tag 'Integration' {
         }
     }
 
-    # Restores the account's original picture, or removes the test picture when the account had none.
     Context 'Add-IMMyProfilePicture and Remove-IMMyProfilePicture' -Tag 'Add-IMMyProfilePicture' {
         BeforeAll {
-            $script:HadPicture = [bool]$Me.profileImagePath
-            $script:BackupFolder = Join-Path ([System.IO.Path]::GetTempPath()) "psimtest-profile-$([guid]::NewGuid().ToString('N'))"
-            New-Item -Path $script:BackupFolder -ItemType Directory -Force | Out-Null
-            $script:BackupFile = $null
-            if ($script:HadPicture)
+            $script:ProfileUser = $script:TestUsers[0]
+            try
             {
-                Export-IMProfilePicture -Id $MyId -Path $script:BackupFolder
-                $script:BackupFile = Join-Path $script:BackupFolder "$MyId.jpeg"
+                $script:ProfileSession = Connect-Immich -BaseURL $env:PSIMMICHURI -Credential $script:ProfileCredential -PassThru
+            }
+            finally
+            {
+                Connect-Immich -BaseURL $env:PSIMMICHURI -AccessToken $env:PSIMMICHAPIKEY
             }
             $script:Fixture = Join-Path $PSScriptRoot 'Immich.png'
-            $script:VerifyFolder = Join-Path $script:BackupFolder 'verify'
+            $script:VerifyFolder = Join-Path $ExportPath 'verify'
             New-Item -Path $script:VerifyFolder -ItemType Directory -Force | Out-Null
         }
 
         AfterAll {
-            try
+            if ($script:ProfileSession)
             {
-                $Current = (Get-IMUser -Me).profileImagePath
-                if ($script:HadPicture)
-                {
-                    Add-IMMyProfilePicture -FilePath $script:BackupFile
-                }
-                elseif ($Current)
-                {
-                    Remove-IMMyProfilePicture -Confirm:$false
-                }
-            }
-            finally
-            {
-                Remove-Item -Path $script:BackupFolder -Recurse -Force -ErrorAction SilentlyContinue
+                Disconnect-Immich -Session $script:ProfileSession | Out-Null
             }
         }
 
         It 'Should set the profile picture of the current user' {
-            Add-IMMyProfilePicture -FilePath $script:Fixture
-            (Get-IMUser -Me).profileImagePath | Should -Not -BeNullOrEmpty
+            Add-IMMyProfilePicture -FilePath $script:Fixture -Session $script:ProfileSession
+            (Get-IMUser -Me -Session $script:ProfileSession).profileImagePath | Should -Not -BeNullOrEmpty
         }
 
         It 'Should export the uploaded profile picture' {
-            Export-IMProfilePicture -Id $MyId -Path $script:VerifyFolder
-            $File = Join-Path $script:VerifyFolder "$MyId.jpeg"
+            Export-IMProfilePicture -Id $script:ProfileUser.id -Path $script:VerifyFolder -Session $script:ProfileSession
+            $File = Join-Path $script:VerifyFolder "$($script:ProfileUser.id).jpeg"
             $File | Should -Exist
             (Get-Item -LiteralPath $File).Length | Should -BeGreaterThan 0
         }
 
         It 'Should not remove the profile picture with -WhatIf' {
-            Remove-IMMyProfilePicture -WhatIf
-            (Get-IMUser -Me).profileImagePath | Should -Not -BeNullOrEmpty
+            Remove-IMMyProfilePicture -Session $script:ProfileSession -WhatIf
+            (Get-IMUser -Me -Session $script:ProfileSession).profileImagePath | Should -Not -BeNullOrEmpty
         }
 
         It 'Should remove the profile picture of the current user' {
-            Remove-IMMyProfilePicture -Confirm:$false
-            (Get-IMUser -Me).profileImagePath | Should -BeNullOrEmpty
+            Remove-IMMyProfilePicture -Session $script:ProfileSession -Confirm:$false
+            (Get-IMUser -Me -Session $script:ProfileSession).profileImagePath | Should -BeNullOrEmpty
         }
     }
 
     Context 'New-IMUser' -Tag 'New-IMUser' {
-        It 'Should have the persistent test users available and active' {
-            $script:PersistentUsers | Should -HaveCount 2
-            foreach ($User in $script:PersistentUsers)
+        It 'Should have the disposable test users available and active' {
+            $script:TestUsers | Should -HaveCount 2
+            foreach ($User in $script:TestUsers)
             {
                 (Get-IMUser -Id $User.id).email | Should -Be $User.email
             }
         }
     }
 
-    # Only the persistent psimtest-persistent-* accounts are changed. Every change is restored in finally or AfterAll.
     Context 'Set-IMUser' -Tag 'Set-IMUser' {
         BeforeAll {
-            $script:Target = $script:PersistentUsers[0]
+            $script:Target = $script:TestUsers[0]
             $script:TargetId = $script:Target.id
             $Original = Get-IMUser -Id $script:TargetId
             $script:OriginalName = $Original.name
@@ -312,7 +311,7 @@ Describe 'User' -Tag 'Integration' {
     # Remove-IMUser without -Force only moves the account to trash. Restore-IMUser brings it back.
     Context 'Remove-IMUser and Restore-IMUser' -Tag 'Remove-IMUser' {
         BeforeAll {
-            $script:RemoveTargetId = $script:PersistentUsers[1].id
+            $script:RemoveTargetId = $script:TestUsers[1].id
         }
 
         AfterAll {
@@ -338,8 +337,7 @@ Describe 'User' -Tag 'Integration' {
         It 'Should restore the user from trash' {
             Restore-IMUser -Id $script:RemoveTargetId | Out-Null
             (Get-IMUser | Where-Object id -eq $script:RemoveTargetId) | Should -Not -BeNullOrEmpty
-            # The server reports 0001-01-01 instead of null for an account that is not in trash.
-            ([datetime](Get-IMUser -IncludeDeleted | Where-Object id -eq $script:RemoveTargetId).deletedAt).Year | Should -Be 1
+            (Get-IMUser -IncludeDeleted | Where-Object id -eq $script:RemoveTargetId).deletedAt | Should -BeNullOrEmpty
         }
 
         It 'Should throw for a malformed id' {
@@ -349,33 +347,34 @@ Describe 'User' -Tag 'Integration' {
 
     Context 'Set-IMUserPreference' -Tag 'Set-IMUserPreference' {
         BeforeAll {
-            [bool]$OriginalEmailEnabled = (Get-IMUserPreference).emailNotifications.enabled
+            $PreferenceId = $script:TestUsers[0].id
+            [bool]$OriginalEmailEnabled = (Get-IMUserPreference -Id $PreferenceId).emailNotifications.enabled
         }
         AfterEach {
-            Set-IMUserPreference -Id $MyId -EmailNotificationEnabled:$OriginalEmailEnabled | Out-Null
+            Set-IMUserPreference -Id $PreferenceId -EmailNotificationEnabled:$OriginalEmailEnabled | Out-Null
         }
         It 'Should change EmailNotificationEnabled for the given id' {
             $Target = -not $OriginalEmailEnabled
-            Set-IMUserPreference -Id $MyId -EmailNotificationEnabled:$Target | Out-Null
-            (Get-IMUserPreference).emailNotifications.enabled | Should -Be $Target
+            Set-IMUserPreference -Id $PreferenceId -EmailNotificationEnabled:$Target | Out-Null
+            (Get-IMUserPreference -Id $PreferenceId).emailNotifications.enabled | Should -Be $Target
         }
         It 'Should return UserPreferencesResponseDto' {
             $Target = -not $OriginalEmailEnabled
-            $Result = Set-IMUserPreference -Id $MyId -EmailNotificationEnabled:$Target
+            $Result = Set-IMUserPreference -Id $PreferenceId -EmailNotificationEnabled:$Target
             $Result.GetType().Name | Should -Be 'UserPreferencesResponseDto'
         }
         It 'Should change EmailNotificationEnabled when the id comes from the pipeline' {
             $Target = -not $OriginalEmailEnabled
-            $MyId | Set-IMUserPreference -EmailNotificationEnabled:$Target | Out-Null
-            (Get-IMUserPreference).emailNotifications.enabled | Should -Be $Target
+            $PreferenceId | Set-IMUserPreference -EmailNotificationEnabled:$Target | Out-Null
+            (Get-IMUserPreference -Id $PreferenceId).emailNotifications.enabled | Should -Be $Target
         }
         It 'Should not change the preference when using -WhatIf' {
             $Target = -not $OriginalEmailEnabled
-            Set-IMUserPreference -Id $MyId -EmailNotificationEnabled:$Target -WhatIf
-            (Get-IMUserPreference).emailNotifications.enabled | Should -Be $OriginalEmailEnabled
+            Set-IMUserPreference -Id $PreferenceId -EmailNotificationEnabled:$Target -WhatIf
+            (Get-IMUserPreference -Id $PreferenceId).emailNotifications.enabled | Should -Be $OriginalEmailEnabled
         }
         It 'Should reject an AvatarColor outside the allowed values' {
-            { Set-IMUserPreference -Id $MyId -AvatarColor 'magenta' } | Should -Throw
+            { Set-IMUserPreference -Id $PreferenceId -AvatarColor 'magenta' } | Should -Throw
         }
         It 'Should throw for a malformed id' {
             { Set-IMUserPreference -Id 'not-a-guid' -EmailNotificationEnabled:$true } | Should -Throw

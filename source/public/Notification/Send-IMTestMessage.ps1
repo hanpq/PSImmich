@@ -1,8 +1,8 @@
-﻿function Send-IMTestMessage
+function Send-IMTestMessage
 {
     <#
     .SYNOPSIS
-        Sends a test SMTP message to validate email notification configuration.
+        Sends a test SMTP or Apprise message to validate notification configuration.
     .DESCRIPTION
         The Send-IMTestMessage function sends a test email message using the configured
         SMTP settings to validate that email notifications are working properly. This is
@@ -44,6 +44,16 @@
     .PARAMETER Username
         Specifies the username for SMTP server authentication. This is typically an
         email address or account name required by the SMTP server for authentication.
+    .PARAMETER AppriseUrl
+        Apprise API server URL. Selects Apprise testing instead of SMTP.
+    .PARAMETER ConfigId
+        Apprise configuration ID. Defaults to an empty string.
+    .PARAMETER AppriseUsername
+        Apprise API username. Defaults to an empty string.
+    .PARAMETER ApprisePassword
+        Optional Apprise API password as a SecureString. Defaults to an empty password.
+    .PARAMETER Timeout
+        Apprise request timeout in seconds, from 1 to 300. Defaults to 60.
     .EXAMPLE
         Send-IMTestMessage -Hostname 'smtp.gmail.com' -Port 587 -Username 'user@gmail.com' -From 'immich@example.com'
 
@@ -67,8 +77,7 @@
         Use this function to validate SMTP configuration before enabling automated notifications.
         Successful test messages indicate that the SMTP settings are correct and functional.
     #>
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Do not agree, new initiates an entity not previously known to the system, that should not cause issues.')]
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'smtp')]
     param(
         [Parameter()]
         [ImmichSession]
@@ -79,49 +88,89 @@
         [boolean]
         $enabled = $true,
 
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'smtp')]
         [ApiParameter('from')]
         [string]
         $from,
 
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'smtp')]
         [ApiParameter('replyTo')]
         [string]
         $replyto,
 
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'smtp')]
         [ApiParameter('transport.host')]
         [string]
         $hostname,
 
-        [Parameter()]
+        [Parameter(ParameterSetName = 'smtp')]
         [ApiParameter('transport.ignoreCert')]
         [boolean]
         $ignoreCert = $false,
 
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'smtp')]
         [ApiParameter('transport.password')]
         [securestring]
         $Password,
 
-        [Parameter()]
+        [Parameter(ParameterSetName = 'smtp')]
         [ApiParameter('transport.port')]
         [int]
         $port = 25,
 
-        [Parameter()]
+        [Parameter(ParameterSetName = 'smtp')]
         [ApiParameter('transport.secure')]
         [boolean]
         $Secure = $false,
 
-        [Parameter()]
+        [Parameter(ParameterSetName = 'smtp')]
         [ApiParameter('transport.username')]
         [string]
-        $username = ''
+        $username = '',
+
+        [Parameter(Mandatory, ParameterSetName = 'apprise')]
+        [ValidateNotNullOrEmpty()]
+        [string]
+        $AppriseUrl,
+
+        [Parameter(ParameterSetName = 'apprise')]
+        [AllowEmptyString()]
+        [string]
+        $ConfigId = '',
+
+        [Parameter(ParameterSetName = 'apprise')]
+        [AllowEmptyString()]
+        [string]
+        $AppriseUsername = '',
+
+        [Parameter(ParameterSetName = 'apprise')]
+        [securestring]
+        $ApprisePassword,
+
+        [Parameter(ParameterSetName = 'apprise')]
+        [ValidateRange(1, 300)]
+        [int]
+        $Timeout = 60
     )
 
     process
     {
+        if ($PSCmdlet.ParameterSetName -eq 'apprise')
+        {
+            $Body = @{
+                configId = $ConfigId
+                enabled = $enabled
+                password = if ($null -ne $ApprisePassword) { [System.Net.NetworkCredential]::new('', $ApprisePassword).Password } else { '' }
+                timeout = $Timeout
+                url = $AppriseUrl
+                username = $AppriseUsername
+            }
+            if ($PSCmdlet.ShouldProcess('Apprise', 'Send test notification'))
+            {
+                Invoke-ImmichApiSendTestAppriseAdmin -Body $Body -ImmichSession $Session
+            }
+            return
+        }
         # The API requires every transport field, so the body is built explicitly
         # rather than from bound parameters only.
         $Body = @{
@@ -138,8 +187,11 @@
             }
         }
 
-        $Result = Invoke-ImmichApiSendTestEmailAdmin -Body $Body -ImmichSession $Session
-        [TestEmailResponseDto]::new($Result)
+        if ($PSCmdlet.ShouldProcess('SMTP', 'Send test notification'))
+        {
+            $Result = Invoke-ImmichApiSendTestEmailAdmin -Body $Body -ImmichSession $Session
+            [TestEmailResponseDto]::new($Result)
+        }
     }
 
 }

@@ -12,7 +12,7 @@ function Invoke-ImmichApiUpdateLibrary
 
     $RelativePath = '/libraries/' + [uri]::EscapeDataString($Id)
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

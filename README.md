@@ -72,12 +72,50 @@ Add-IMAssetTag     Add-IMMyProfilePicture    Add-IMPartner      Add-IMSharedLink
 
 For documentation about each command please see the [docs](https://getps.dev/modules/PSImmich)
 
+## Immich compatibility
+
+The current source targets **Immich 4.0.0 only**. Upgrade validation, approved
+API exclusions and remaining gaps are recorded in the
+[4.0.0 assessment](api/UPGRADE-4.0.0.md); endpoint reachability is not a claim
+of complete API parity. Published module versions can lag development source.
+
+The verified target has 302 operations, with 106 approved exclusions. All 191
+eligible nondeprecated operations have reviewed public mappings and unit
+evidence. Static reference coverage is 194/196 (98.98%); two deprecated routes
+are intentionally replaced rather than called. See the assessment for exact
+commands, contract dispositions and limited live-test evidence.
+
+- Search supports cursor-based paging. Person birth dates use `YYYY-MM-DD`.
+- Largest-asset queries include timeline and archived assets, excluding hidden
+  and locked assets so vault elevation is not required.
+- Multipart asset uploads remain supported; the resumable upload protocol and
+  interactive app-code login are excluded.
+- `Get-IMServer -ConfigurationFields` shows configuration sources and editability.
+  `-StorageTemplateOptions` includes presets; `-StorageTemplate` previews a path.
+- `Get-IMAppriseTag` lists notification availability and tags.
+  `Send-IMTestMessage -AppriseUrl` tests Apprise without changing stored settings.
+- `Get-IMTag -AssetId` retrieves associations. `Remove-IMTag -Id ... -AssetId ...`
+  removes associations without deleting tags. `Set-IMTag -ClearColor` sends null.
+- Nullable response properties may contain `$null`; do not assume sentinel dates
+  or numeric zero mean an absent value. Shared links no longer allow uploads by
+  default; request upload permission explicitly.
+- `Get-IMUser -Me` retains the full administrator user response.
+  `Get-IMPerson` retrieves all result pages.
+- `Copy-IMAssetInfo -Favorite` copies favorite state. The unsupported `-Metadata`
+  option now fails explicitly instead of sending a field the server ignores.
+  Selecting any copy option disables unselected options.
+
+Configuration reads require admin configuration read permission; storage
+template previews require admin configuration update permission. Apprise reads
+and test messages require notification read/create permission respectively.
+Maintenance start/stop and database restore remain outside the approved scope.
+
 ## Versioning
 
 PSImmich follows Immich's versioning scheme to indicate compatibility:
 
-- **Major.Minor versions match Immich** - PSImmich 2.3.x is developed and tested against Immich 2.3.x
-- **Patch version starts with Immich's patch number** - If Immich releases 2.3.1, PSImmich starts at 2.3.1  
-- **Subsequent PSImmich releases increment the patch** - Additional PSImmich updates become 2.3.2, 2.3.3, etc. until the next Immich version is released.
+- **Major.Minor versions match Immich** - PSImmich 4.0.x targets Immich 4.0.x.
+- **Patch version starts with Immich's patch number** - If Immich releases 4.0.0, PSImmich starts at 4.0.0.
+- **Subsequent PSImmich releases increment the patch** - Additional PSImmich updates become 4.0.1, 4.0.2, etc. until the next Immich version is released.
 
 This ensures you can easily identify which Immich version is supported by checking the first two version numbers.

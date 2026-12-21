@@ -11,7 +11,7 @@ function Invoke-ImmichApiUpdateMyPreferences
 
     $RelativePath = '/users/me/preferences'
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

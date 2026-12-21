@@ -12,7 +12,7 @@ function Invoke-ImmichApiUpdateSession
 
     $RelativePath = '/sessions/' + [uri]::EscapeDataString($Id)
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

@@ -440,6 +440,11 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Add-IMAlbumUser' -Tag 'Unit', 'Add-IMAlbumUser' {
+        It 'Should not add album users with WhatIf' {
+            Add-IMAlbumUser -AlbumId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -UserId '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -WhatIf
+            Should -Invoke Invoke-ImmichApiAddUsersToAlbum -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiAddUsersToAlbum -ModuleName PSImmich { return @{success = $true } }
         }
@@ -700,6 +705,14 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMAlbum' -Tag 'Unit', 'New-IMAlbum' {
+        It 'Should preserve an explicitly null description and reject a non-string value' {
+            New-IMAlbum -AlbumName 'Nullable album' -Description $null | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateAlbum -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('description') -and $null -eq $Body.description
+            }
+            { New-IMAlbum -AlbumName 'Invalid' -Description @{ note = 'invalid' } } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateAlbum {
                 return [PSCustomObject]@{
@@ -989,6 +1002,15 @@ InModuleScope $ProjectName {
                     $Body.isActivityEnabled -eq $false -and $Body.order -eq 'desc'
                 }
             }
+
+            It 'Should distinguish a null description and false pin state from omitted properties' {
+                Set-IMAlbum -Id '123e4567-e89b-12d3-a456-426614174000' -Description $null -IsPinned $false -Confirm:$false
+                Should -Invoke Invoke-ImmichApiUpdateAlbumInfo -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.ContainsKey('description') -and $null -eq $Body.description -and
+                    $Body.ContainsKey('isPinned') -and $Body.isPinned -eq $false -and
+                    -not $Body.ContainsKey('albumName')
+                }
+            }
         }
 
         Context 'When adding assets' {
@@ -1082,6 +1104,12 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMAlbumUser' -Tag 'Unit', 'Set-IMAlbumUser' {
+        It 'Should not update album roles with WhatIf' {
+            '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' |
+                Set-IMAlbumUser -AlbumId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Role editor -WhatIf
+            Should -Invoke Invoke-ImmichApiUpdateAlbumUser -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiUpdateAlbumUser { return $null } -ModuleName PSImmich
         }
@@ -1360,9 +1388,9 @@ InModuleScope $ProjectName {
                 { New-IMAPIKey -Name 'Invalid Permission' -Permission 'invalid.permission' } | Should -Throw
             }
 
-            It 'Should match the 3.4.0 permission enum exactly' {
+            It 'Should match the 4.0.0 permission enum exactly' {
                 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-                $Spec = Get-Content -Raw -LiteralPath (Join-Path $Root 'api\api.3.4.0.json') | ConvertFrom-Json
+                $Spec = Get-Content -Raw -LiteralPath (Join-Path $Root 'api\api.4.0.0.json') | ConvertFrom-Json
                 $Validation = (Get-Command New-IMAPIKey).Parameters['Permission'].Attributes |
                     Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] }
                 $Differences = Compare-Object @($Spec.components.schemas.Permission.enum) @($Validation.ValidValues)
@@ -2050,33 +2078,17 @@ InModuleScope $ProjectName {
             Mock ConvertTo-ApiParameters -MockWith {
                 param($BoundParameters, $CmdletName)
                 $result = @{}
-                if ($BoundParameters.Duration)
+                if ($BoundParameters.ContainsKey('Duration'))
                 {
                     $result.duration = $BoundParameters.Duration
                 }
-                if ($BoundParameters.isArchived)
-                {
-                    $result.isArchived = $BoundParameters.isArchived
-                }
-                if ($BoundParameters.isFavorite)
+                if ($BoundParameters.ContainsKey('isFavorite'))
                 {
                     $result.isFavorite = $BoundParameters.isFavorite
                 }
-                if ($BoundParameters.isOffline)
+                if ($BoundParameters.ContainsKey('Visibility'))
                 {
-                    $result.isOffline = $BoundParameters.isOffline
-                }
-                if ($BoundParameters.isReadOnly)
-                {
-                    $result.isReadOnly = $BoundParameters.isReadOnly
-                }
-                if ($BoundParameters.isVisible)
-                {
-                    $result.isVisible = $BoundParameters.isVisible
-                }
-                if ($BoundParameters.libraryId)
-                {
-                    $result.libraryId = $BoundParameters.libraryId
+                    $result.visibility = $BoundParameters.Visibility
                 }
                 return $result
             } -ModuleName PSImmich
@@ -2183,13 +2195,12 @@ InModuleScope $ProjectName {
 
         Context 'API Parameter Handling' {
             It 'Should convert API parameters correctly with multiple options' {
-                Import-IMAsset -FilePath $TestFile1 -isArchived -isFavorite -Duration '00:02:30' -libraryId 'test-library-id'
+                Import-IMAsset -FilePath $TestFile1 -isArchived -isFavorite -Duration '00:02:30'
 
                 Should -Invoke ConvertTo-ApiParameters -Times 1 -Exactly -Scope It -ModuleName PSImmich -ParameterFilter {
                     $BoundParameters.isArchived -eq $true -and
                     $BoundParameters.isFavorite -eq $true -and
-                    $BoundParameters.Duration -eq '00:02:30' -and
-                    $BoundParameters.libraryId -eq 'test-library-id'
+                    $BoundParameters.Duration -eq '00:02:30'
                 }
             }
 
@@ -2200,14 +2211,48 @@ InModuleScope $ProjectName {
                 Should -Invoke ConvertTo-ApiParameters -Times 1 -Exactly -Scope It -ModuleName PSImmich
             }
 
-            It 'Should include device metadata in form data' {
-                # This test verifies that the function includes deviceAssetId, deviceId,
-                # fileCreatedAt, and fileModifiedAt in the form data
+            It 'Should include file dates but omit removed device identifiers' {
                 Import-IMAsset -FilePath $TestFile1
 
-                Should -Invoke Get-Item -Times 1 -Exactly -Scope It -ModuleName PSImmich -ParameterFilter {
-                    $Path -eq $TestFile1.FullName
+                Should -Invoke Invoke-MultipartHttpUpload -Times 1 -Exactly -Scope It -ModuleName PSImmich -ParameterFilter {
+                    $FormData.ContainsKey('fileCreatedAt') -and $FormData.ContainsKey('fileModifiedAt') -and
+                    -not $FormData.ContainsKey('deviceAssetId') -and -not $FormData.ContainsKey('deviceId')
                 }
+            }
+
+            It 'Should reject upload fields that have no target API equivalent' {
+                { Import-IMAsset -FilePath $TestFile1 -isOffline:$false } | Should -Throw '*does not support -isOffline*'
+                { Import-IMAsset -FilePath $TestFile1 -isReadOnly } | Should -Throw '*does not support -isReadOnly*'
+                { Import-IMAsset -FilePath $TestFile1 -libraryId 'library-id' } | Should -Throw '*does not support -libraryId*'
+                Should -Invoke Invoke-MultipartHttpUpload -Times 0 -Exactly -Scope It -ModuleName PSImmich
+            }
+
+            It 'Should preserve explicit false and zero upload values' {
+                Import-IMAsset -FilePath $TestFile1 -isArchived:$false -isFavorite:$false -Duration '0'
+                Should -Invoke Invoke-MultipartHttpUpload -Times 1 -Exactly -Scope It -ModuleName PSImmich -ParameterFilter {
+                    $FormData.visibility -eq 'timeline' -and $FormData.ContainsKey('isFavorite') -and
+                    -not [bool]$FormData.isFavorite -and $FormData.ContainsKey('duration') -and
+                    $FormData.duration -eq 0 -and -not $FormData.ContainsKey('isArchived')
+                }
+            }
+
+            It 'Should map visibility aliases and time spans to supported upload fields' {
+                Import-IMAsset -FilePath $TestFile1 -isVisible:$false -Duration '00:02:30'
+                Should -Invoke Invoke-MultipartHttpUpload -Times 1 -Exactly -Scope It -ModuleName PSImmich -ParameterFilter {
+                    $FormData.visibility -eq 'hidden' -and $FormData.duration -eq 150000 -and
+                    -not $FormData.ContainsKey('isVisible')
+                }
+            }
+
+            It 'Should reject conflicting visibility options' {
+                { Import-IMAsset -FilePath $TestFile1 -Visibility archive -isArchived } | Should -Throw '*cannot be combined*'
+                Should -Invoke Invoke-MultipartHttpUpload -Times 0 -Exactly -Scope It -ModuleName PSImmich
+            }
+
+            It 'Should reject invalid or negative durations without uploading' {
+                { Import-IMAsset -FilePath $TestFile1 -Duration '-1' } | Should -Throw '*Duration*'
+                { Import-IMAsset -FilePath $TestFile1 -Duration 'invalid' } | Should -Throw '*Duration*'
+                Should -Invoke Invoke-MultipartHttpUpload -Times 0 -Exactly -Scope It -ModuleName PSImmich
             }
         }
 
@@ -2220,7 +2265,7 @@ InModuleScope $ProjectName {
                 Import-IMAsset -FilePath $TestFile1 -Session $ExpectedSession -isArchived
                 Should -Invoke Invoke-ImmichApiUploadAsset -Times 1 -Exactly -Scope It -ModuleName PSImmich -ParameterFilter {
                     $ImmichSession -eq $ExpectedSession -and $FileInfo.FullName -eq $TestFile1.FullName -and
-                    $FormData.isArchived -eq $true -and $FormData.deviceAssetId -eq 'photo1.jpg'
+                    $FormData.visibility -eq 'archive' -and -not $FormData.ContainsKey('deviceAssetId')
                 }
                 Should -Invoke Get-IMAsset -Times 1 -Exactly -Scope It -ModuleName PSImmich -ParameterFilter {
                     $Id -eq '550e8400-e29b-41d4-a716-446655440000' -and $Session -eq $ExpectedSession
@@ -2241,8 +2286,8 @@ InModuleScope $ProjectName {
                 Import-IMAsset -FilePath $TestFile1 -isArchived -Duration '00:02:30'
 
                 Should -Invoke Invoke-MultipartHttpUpload -Times 1 -Exactly -Scope It -ModuleName PSImmich -ParameterFilter {
-                    $FormData.ContainsKey('deviceAssetId') -and
-                    $FormData.ContainsKey('deviceId') -and
+                    -not $FormData.ContainsKey('deviceAssetId') -and
+                    -not $FormData.ContainsKey('deviceId') -and
                     $FormData.ContainsKey('fileCreatedAt') -and
                     $FormData.ContainsKey('fileModifiedAt')
                 }
@@ -3051,13 +3096,13 @@ InModuleScope $ProjectName {
         }
 
         It 'Should send one item per asset in the items array' {
-            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db', '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Key 'reviewed' -Value $true -Confirm:$false
+            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db', '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Key 'reviewed' -Value @{ approved = $true } -Confirm:$false
 
             Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                 @($Body.items).Count -eq 2 -and
                 $Body.items[0].assetId -eq 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -and
                 $Body.items[0].key -eq 'reviewed' -and
-                $Body.items[0].value -eq $true -and
+                $Body.items[0].value.approved -eq $true -and
                 $Body.items[1].assetId -eq '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b'
             }
         }
@@ -3072,7 +3117,7 @@ InModuleScope $ProjectName {
 
         It 'Should batch pipeline input into a single request' {
             [pscustomobject]@{ id = 'bde7ceba-f301-4e9e-87a2-163937a2a3db' }, [pscustomobject]@{ id = '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' } |
-                Set-IMAssetMetadata -Key 'reviewed' -Value $true -Confirm:$false
+                Set-IMAssetMetadata -Key 'reviewed' -Value @{ approved = $true } -Confirm:$false
 
             Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                 @($Body.items).Count -eq 2
@@ -3080,13 +3125,31 @@ InModuleScope $ProjectName {
         }
 
         It 'Should not call the API with -WhatIf' {
-            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Key 'reviewed' -Value $true -WhatIf
+            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Key 'reviewed' -Value @{ approved = $true } -WhatIf
 
             Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Times 0 -Exactly -Scope It
         }
 
         It 'Should reject an invalid GUID' {
-            { Set-IMAssetMetadata -Id 'not-a-guid' -Key 'reviewed' -Value $true -Confirm:$false } | Should -Throw
+            { Set-IMAssetMetadata -Id 'not-a-guid' -Key 'reviewed' -Value @{ approved = $true } -Confirm:$false } | Should -Throw
+        }
+
+        It 'Should accept a PSCustomObject metadata value' {
+            Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Key 'reviewed' -Value ([pscustomobject]@{ approved = $false; note = $null }) -Confirm:$false
+            Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.items[0].value.approved -eq $false -and $null -eq $Body.items[0].value.note
+            }
+        }
+
+        It 'Should reject a non-object metadata value: <Label>' -ForEach @(
+            @{ Label = 'null'; Value = $null }
+            @{ Label = 'boolean'; Value = $true }
+            @{ Label = 'string'; Value = 'text' }
+            @{ Label = 'number'; Value = 1 }
+            @{ Label = 'array'; Value = @(@{ note = 'one' }, @{ note = 'two' }) }
+        ) {
+            { Set-IMAssetMetadata -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Key 'reviewed' -Value $Value -Confirm:$false } | Should -Throw
+            Should -Invoke Invoke-ImmichApiUpdateBulkAssetMetadata -ModuleName PSImmich -Exactly 0 -Scope It
         }
     }
 
@@ -3244,7 +3307,29 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMAsset' -Tag 'Unit', 'Set-IMAsset' {
+        It 'Should preserve fractional coordinates in single and bulk updates' {
+            Mock ConvertTo-ApiParameters -ModuleName PSImmich {
+                & $OriginalApiParameterConverter -BoundParameters $BoundParameters -CmdletName $CmdletName
+            }
+            Set-IMAsset -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Latitude 40.7128 -Longitude -74.006 -Description 'Location' -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateAsset -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.latitude -eq 40.7128 -and $Body.longitude -eq -74.006
+            }
+            Set-IMAsset -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db', '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Latitude -33.8688 -Longitude 151.2093 -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateAssets -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ids.Count -eq 2 -and $Body.latitude -eq -33.8688 -and $Body.longitude -eq 151.2093
+            }
+        }
+
+        It 'Should reject coordinates outside their geographic bounds' {
+            { Set-IMAsset -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Latitude 90.01 -Confirm:$false } | Should -Throw
+            { Set-IMAsset -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Longitude -180.01 -Confirm:$false } | Should -Throw
+            Should -Invoke Invoke-ImmichApiUpdateAsset -ModuleName PSImmich -Exactly 0 -Scope It
+            Should -Invoke Invoke-ImmichApiUpdateAssets -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
+            $OriginalApiParameterConverter = (Get-Command ConvertTo-ApiParameters -Module PSImmich).ScriptBlock
             Mock ConvertTo-ApiParameters { return @{} } -ModuleName PSImmich
             Mock InvokeImmichRestMethod { return @{ Status = 'Success' } } -ModuleName PSImmich
             Mock Invoke-ImmichApiUpdateAsset { return @{ Status = 'Success' } } -ModuleName PSImmich
@@ -3372,6 +3457,17 @@ InModuleScope $ProjectName {
 
                 Should -Invoke ConvertTo-ApiParameters -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
                     $BoundParameters.Description -eq 'Test description'
+                }
+            }
+
+            It 'Should preserve an explicitly null description in the update request' {
+                Mock ConvertTo-ApiParameters { return @{ description = $BoundParameters.Description } } -ModuleName PSImmich
+                Set-IMAsset -Id 'f4c91e8b-7b4d-4b8a-9c6e-2f5a8b7c3d9e' -Description $null -Confirm:$false
+                Should -Invoke ConvertTo-ApiParameters -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $BoundParameters.ContainsKey('Description') -and $null -eq $BoundParameters.Description
+                }
+                Should -Invoke Invoke-ImmichApiUpdateAsset -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.ContainsKey('description') -and $null -eq $Body.description
                 }
             }
         }
@@ -5373,6 +5469,10 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMLibrary' -Tag 'Unit', 'New-IMLibrary' {
+        It 'Should require the owner identifier' {
+            (Get-Command New-IMLibrary).Parameters['OwnerId'].ParameterSets.Values.IsMandatory | Should -Contain $true
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateLibrary -ModuleName PSImmich {
                 return [PSCustomObject]@{
@@ -5429,13 +5529,13 @@ InModuleScope $ProjectName {
 
         Context 'Library Creation' {
             It 'Should create library with minimal parameters' {
-                $result = New-IMLibrary -Name 'Test Library'
+                $result = New-IMLibrary -Name 'Test Library' -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 Should -Invoke Invoke-ImmichApiCreateLibrary -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $Body.name -eq 'Test Library' -and
                     -not $Body.ContainsKey('importPaths') -and
                     -not $Body.ContainsKey('exclusionPatterns') -and
-                    -not $Body.ContainsKey('ownerId')
+                    $Body.ownerId -eq 'a1b2c3d4-e5f6-4789-a012-123456789abc'
                 }
                 $result.name | Should -Be 'Test Library'
             }
@@ -5459,7 +5559,7 @@ InModuleScope $ProjectName {
 
             It 'Should handle ImportPaths array parameter' {
                 $importPaths = @('/photos', '/videos', '/documents')
-                New-IMLibrary -Name 'Multi-Path Library' -ImportPaths $importPaths
+                New-IMLibrary -Name 'Multi-Path Library' -ImportPaths $importPaths -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 Should -Invoke Invoke-ImmichApiCreateLibrary -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $Body.importPaths.Count -eq 3 -and
@@ -5469,7 +5569,7 @@ InModuleScope $ProjectName {
 
             It 'Should handle ExclusionPatterns array parameter' {
                 $exclusions = @('*.tmp', '*.log', '.DS_Store', 'Thumbs.db')
-                New-IMLibrary -Name 'Filtered Library' -ExclusionPatterns $exclusions
+                New-IMLibrary -Name 'Filtered Library' -ExclusionPatterns $exclusions -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 Should -Invoke Invoke-ImmichApiCreateLibrary -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $Body.exclusionPatterns.Count -eq 4 -and
@@ -5478,7 +5578,7 @@ InModuleScope $ProjectName {
             }
 
             It 'Should return created library object' {
-                $result = New-IMLibrary -Name 'Return Test'
+                $result = New-IMLibrary -Name 'Return Test' -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 $result | Should -Not -BeNullOrEmpty
                 $result.id | Should -Be 'new-library-guid-1234567890abcdef'
@@ -5496,7 +5596,7 @@ InModuleScope $ProjectName {
             }
 
             It 'Should use default session when no session parameter provided' {
-                New-IMLibrary -Name 'Session Test'
+                New-IMLibrary -Name 'Session Test' -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 Should -Invoke Invoke-ImmichApiCreateLibrary -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $null -eq $ImmichSession
@@ -6481,6 +6581,27 @@ InModuleScope $ProjectName {
     }
 
     Describe 'Get-IMMemory' -Tag 'Unit', 'Get-IMMemory' {
+        It 'Should format list and statistics dates using the Gregorian calendar' {
+            $OriginalCulture = [Globalization.CultureInfo]::CurrentCulture
+            try
+            {
+                [Globalization.CultureInfo]::CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('th-TH')
+                $Date = [datetime]::new(2024, 1, 15, 13, 30, 0)
+                Get-IMMemory -For $Date | Out-Null
+                Get-IMMemory -Statistics -For $Date | Out-Null
+                Should -Invoke Invoke-ImmichApiSearchMemories -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $For -eq '2024-01-15'
+                }
+                Should -Invoke Invoke-ImmichApiMemoriesStatistics -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $For -eq '2024-01-15'
+                }
+            }
+            finally
+            {
+                [Globalization.CultureInfo]::CurrentCulture = $OriginalCulture
+            }
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiSearchMemories -ModuleName PSImmich {
                 return @(
@@ -7549,6 +7670,34 @@ InModuleScope $ProjectName {
     }
 
     Describe 'Get-IMPerson' -Tag 'Unit', 'Get-IMPerson' {
+        It 'Should retrieve every page while preserving filters and the explicit session' {
+            $ExpectedSession = [System.Runtime.Serialization.FormatterServices]::GetUninitializedObject([ImmichSession])
+            Mock Invoke-ImmichApiGetAllPeople -ModuleName PSImmich {
+                if ($Page -eq 1)
+                {
+                    return [pscustomobject]@{ people = @([pscustomobject]@{ id = 'page-one'; name = 'First' }); hasNextPage = $true }
+                }
+                return [pscustomobject]@{ people = @([pscustomobject]@{ id = 'page-two'; name = 'Second' }); hasNextPage = $false }
+            }
+            $Result = @(Get-IMPerson -WithHidden:$false -Session $ExpectedSession)
+            $Result.name | Should -Be @('First', 'Second')
+            Should -Invoke Invoke-ImmichApiGetAllPeople -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Page -eq 1 -and $WithHidden -eq $false -and $ImmichSession -eq $ExpectedSession
+            }
+            Should -Invoke Invoke-ImmichApiGetAllPeople -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Page -eq 2 -and $WithHidden -eq $false -and $ImmichSession -eq $ExpectedSession
+            }
+            Should -Invoke Invoke-ImmichApiGetAllPeople -ModuleName PSImmich -Exactly 2 -Scope It
+        }
+
+        It 'Should stop after an empty final people page' {
+            Mock Invoke-ImmichApiGetAllPeople -ModuleName PSImmich {
+                return [pscustomobject]@{ people = @(); hasNextPage = $false }
+            }
+            @(Get-IMPerson).Count | Should -Be 0
+            Should -Invoke Invoke-ImmichApiGetAllPeople -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter { $Page -eq 1 }
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiGetAllPeople -ModuleName PSImmich {
                 return [PSCustomObject]@{
@@ -7735,10 +7884,10 @@ InModuleScope $ProjectName {
                 $function.Parameters.Keys | Should -Contain 'Name'
             }
 
-            It 'Should have BirthDate parameter with DateTime type' {
+            It 'Should accept nullable calendar dates' {
                 $function = Get-Command New-IMPerson
                 $birthDateParam = $function.Parameters['BirthDate']
-                $birthDateParam.ParameterType.Name | Should -Be 'DateTime'
+                $birthDateParam.ParameterType.GetGenericArguments()[0].Name | Should -Be 'DateTime'
             }
         }
 
@@ -7756,7 +7905,31 @@ InModuleScope $ProjectName {
                 New-IMPerson -Name 'Test Person' -BirthDate $birthDate
 
                 Should -Invoke Invoke-ImmichApiCreatePerson -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
-                    $null -ne $Body.birthDate
+                    $Body.birthDate -ceq '1995-03-15'
+                }
+            }
+
+            It 'Should use an invariant calendar without shifting the birth date' {
+                $Culture = [System.Globalization.CultureInfo]::CurrentCulture
+                try
+                {
+                    [System.Globalization.CultureInfo]::CurrentCulture = [System.Globalization.CultureInfo]::GetCultureInfo('th-TH')
+                    New-IMPerson -Name 'Test Person' -BirthDate ([datetime]::new(1995, 3, 15, 23, 45, 0))
+                }
+                finally
+                {
+                    [System.Globalization.CultureInfo]::CurrentCulture = $Culture
+                }
+                Should -Invoke Invoke-ImmichApiCreatePerson -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.birthDate -ceq '1995-03-15'
+                }
+            }
+
+            It 'Should preserve an explicitly null name and birth date' {
+                New-IMPerson -Name $null -BirthDate $null
+                Should -Invoke Invoke-ImmichApiCreatePerson -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.ContainsKey('name') -and $null -eq $Body.name -and
+                    $Body.ContainsKey('birthDate') -and $null -eq $Body.birthDate
                 }
             }
         }
@@ -7807,21 +7980,75 @@ InModuleScope $ProjectName {
                 }
             }
 
-            It 'Should send Color as the avatarColor enum' {
-                Set-IMPerson -Id '12345678-1234-1234-1234-123456789abc' -Color 'amber' -Confirm:$false
+            It 'Should send the target hex color field rather than avatarColor' {
+                Set-IMPerson -Id '12345678-1234-1234-1234-123456789abc' -Color '#FF0000' -Confirm:$false
 
                 Should -Invoke Invoke-ImmichApiUpdatePeople -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
-                    $Body.people[0].avatarColor -eq 'amber' -and
-                    -not $Body.people[0].ContainsKey('color')
+                    $Body.people[0].color -eq '#FF0000' -and
+                    -not $Body.people[0].ContainsKey('avatarColor')
                 }
             }
 
-            It 'Should reject a color outside the avatar enum' {
-                { Set-IMPerson -Id '12345678-1234-1234-1234-123456789abc' -Color '#FF0000' -Confirm:$false } | Should -Throw
+            It 'Should reject a color that is not hexadecimal' {
+                { Set-IMPerson -Id '12345678-1234-1234-1234-123456789abc' -Color 'amber' -Confirm:$false } | Should -Throw
+            }
+
+            It 'Should preserve explicit nulls and false values across pipeline updates' {
+                @('12345678-1234-1234-1234-123456789abc', '22345678-1234-1234-1234-123456789abc') |
+                    Set-IMPerson -BirthDate $null -Name $null -Color $null -IsHidden $false -Confirm:$false
+                Should -Invoke Invoke-ImmichApiUpdatePeople -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.people.Count -eq 2 -and
+                    $Body.people[0].ContainsKey('birthDate') -and $null -eq $Body.people[0].birthDate -and
+                    $Body.people[1].ContainsKey('name') -and $null -eq $Body.people[1].name -and
+                    $Body.people[1].ContainsKey('color') -and $null -eq $Body.people[1].color -and
+                    $Body.people[1].isHidden -eq $false
+                }
+            }
+
+            It 'Should send update birth dates as date-only strings' {
+                Set-IMPerson -Id '12345678-1234-1234-1234-123456789abc' -BirthDate ([datetime]::new(1995, 3, 15, 23, 45, 0)) -Confirm:$false
+                Should -Invoke Invoke-ImmichApiUpdatePeople -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.people[0].birthDate -ceq '1995-03-15'
+                }
             }
         }
     }
     Describe 'Search-IMAsset' -Tag 'Unit', 'Search-IMAsset' {
+        It 'Should preserve nullable equality filters in <Mode> search' -ForEach @(
+            @{ Mode = 'metadata'; SmartMode = $false }
+            @{ Mode = 'smart'; SmartMode = $true }
+        ) {
+            $Arguments = @{
+                City = $null; Country = $null; State = $null; Make = $null
+                Model = $null; LensModel = $null; LibraryId = $null; Rating = $null
+            }
+            if ($SmartMode) { $Arguments.Smart = $true; $Arguments.Query = 'photos' }
+            Search-IMAsset @Arguments | Out-Null
+            $Wrapper = if ($SmartMode) { 'Invoke-ImmichApiSearchSmart' } else { 'Invoke-ImmichApiSearchAssets' }
+            Should -Invoke $Wrapper -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.filter.city.ContainsKey('eq') -and $null -eq $Body.filter.city.eq -and
+                $Body.filter.country.ContainsKey('eq') -and $null -eq $Body.filter.country.eq -and
+                $Body.filter.state.ContainsKey('eq') -and $null -eq $Body.filter.state.eq -and
+                $Body.filter.make.ContainsKey('eq') -and $null -eq $Body.filter.make.eq -and
+                $Body.filter.model.ContainsKey('eq') -and $null -eq $Body.filter.model.eq -and
+                $Body.filter.lensModel.ContainsKey('eq') -and $null -eq $Body.filter.lensModel.eq -and
+                $Body.filter.libraryId.ContainsKey('eq') -and $null -eq $Body.filter.libraryId.eq -and
+                $Body.filter.rating.ContainsKey('eq') -and $null -eq $Body.filter.rating.eq
+            }
+        }
+
+        It 'Should preserve zero rating and reject invalid nullable filters before searching' {
+            Search-IMAsset -Rating 0 | Out-Null
+            Should -Invoke Invoke-ImmichApiSearchAssets -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.filter.rating.ContainsKey('eq') -and $Body.filter.rating.eq -eq 0
+            }
+            { Search-IMAsset -City @{ invalid = $true } } | Should -Throw '*string or null*'
+            { Search-IMAsset -LibraryId 'invalid' } | Should -Throw '*GUID or null*'
+            { Search-IMAsset -Rating 6 } | Should -Throw
+            Should -Invoke Invoke-ImmichApiSearchAssets -ModuleName PSImmich -Exactly 1 -Scope It
+            Should -Invoke Invoke-ImmichApiSearchSmart -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiSearchAssets -ModuleName PSImmich {
                 return [PSCustomObject]@{
@@ -7862,7 +8089,7 @@ InModuleScope $ProjectName {
                                 fileCreatedAt    = '2024-01-02T11:00:00Z'
                             }
                         )
-                        nextPage = $null
+                        nextCursor = $null
                     }
                 }
             }
@@ -7915,6 +8142,13 @@ InModuleScope $ProjectName {
         }
 
         Context 'Metadata search (default)' {
+            It 'Should select cursor search even without filters' {
+                Search-IMAsset -Size 1
+                Should -Invoke Invoke-ImmichApiSearchAssets -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.ContainsKey('filter') -and $Body.filter.Count -eq 0 -and -not $Body.ContainsKey('page')
+                }
+            }
+
             It 'Should POST to the metadata search endpoint and return AssetResponseDto objects' {
                 $result = Search-IMAsset -OriginalFileName 'vacation.jpg'
 
@@ -7982,7 +8216,7 @@ InModuleScope $ProjectName {
                     $Body.orderBy.direction -eq 'asc' -and
                     $Body.withPeople -eq $true -and
                     $Body.withStacked -eq $true -and
-                    -not $Body.ContainsKey('filter')
+                    $Body.filter.Count -eq 0
                 }
             }
 
@@ -8055,20 +8289,22 @@ InModuleScope $ProjectName {
                 { Search-IMAsset -Smart } | Should -Throw
             }
 
-            It 'Should send the next page token as an integer when paging' {
+            It 'Should follow opaque smart-search cursors without using deprecated pages' {
                 Mock Invoke-ImmichApiSearchSmart -ModuleName PSImmich {
-                    if ($Body.page)
+                    if ($Body.cursor)
                     {
-                        return [PSCustomObject]@{ assets = [PSCustomObject]@{ items = @(); nextPage = $null } }
+                        return [PSCustomObject]@{ assets = [PSCustomObject]@{ items = @(); nextCursor = $null } }
                     }
-                    return [PSCustomObject]@{ assets = [PSCustomObject]@{ items = @([PSCustomObject]@{ id = 'a1' }); nextPage = '2' } }
+                    return [PSCustomObject]@{ assets = [PSCustomObject]@{ items = @([PSCustomObject]@{ id = 'a1' }); nextCursor = 'opaque:cursor-2'; nextPage = '2' } }
                 }
 
                 $result = Search-IMAsset -Smart -Query 'unsp' -Size 1
 
                 Should -Invoke Invoke-ImmichApiSearchSmart -ModuleName PSImmich -Exactly -Times 2
                 Should -Invoke Invoke-ImmichApiSearchSmart -ModuleName PSImmich -Times 1 -ParameterFilter {
-                    $Body.page -is [int] -and $Body.page -eq 2
+                    $Body.cursor -eq 'opaque:cursor-2' -and
+                    $Body.filter.Count -eq 0 -and
+                    -not $Body.ContainsKey('page')
                 }
                 $result.Count | Should -Be 1
             }
@@ -8432,9 +8668,9 @@ InModuleScope $ProjectName {
         }
         Context '-StorageTemplateOptions' {
             It 'Should get storage template options through the generated wrapper' {
-                Mock Invoke-ImmichApiGetStorageTemplateOptions -ModuleName PSImmich { return [pscustomobject]@{ dayOptions = @() } }
+                Mock Invoke-ImmichApiGetAdminStorageTemplateOptions -ModuleName PSImmich { return [pscustomobject]@{ dayOptions = @() } }
                 Get-IMServer -StorageTemplateOptions
-                Should -Invoke Invoke-ImmichApiGetStorageTemplateOptions -ModuleName PSImmich -Times 1 -Exactly -Scope It
+                Should -Invoke Invoke-ImmichApiGetAdminStorageTemplateOptions -ModuleName PSImmich -Times 1 -Exactly -Scope It
             }
         }
         Context '-APKLinks' {
@@ -8803,6 +9039,15 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMSharedLink' -Tag 'Unit', 'New-IMSharedLink' {
+        It 'Should preserve an explicitly null description and expiration' {
+            New-IMSharedLink -AssetId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Description $null -ExpiresAt $null | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateSharedLink -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('description') -and $null -eq $Body.description -and
+                $Body.ContainsKey('expiresAt') -and $null -eq $Body.expiresAt
+            }
+            { New-IMSharedLink -AssetId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Description @{} } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateSharedLink -ModuleName PSImmich {
                 [pscustomobject]@{ id = 'new-link'; key = 'new-share-key'; type = $Body.type; description = $Body.description }
@@ -8810,6 +9055,23 @@ InModuleScope $ProjectName {
         }
 
         Context 'Request mapping' {
+            It 'Should leave upload permission omitted so the server default stays disabled' {
+                New-IMSharedLink -AssetId '12345678-1234-1234-1234-123456789abc'
+                Should -Invoke Invoke-ImmichApiCreateSharedLink -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    -not $Body.ContainsKey('allowUpload')
+                }
+            }
+
+            It 'Should preserve an explicit upload permission of <Allowed>' -ForEach @(
+                @{ Allowed = $false }
+                @{ Allowed = $true }
+            ) {
+                New-IMSharedLink -AssetId '12345678-1234-1234-1234-123456789abc' -AllowUpload:$Allowed
+                Should -Invoke Invoke-ImmichApiCreateSharedLink -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.ContainsKey('allowUpload') -and [bool]$Body.allowUpload -eq $Allowed
+                }
+            }
+
             It 'Should create an individual asset link with the asset ids' {
                 New-IMSharedLink -AssetId @('12345678-1234-1234-1234-123456789abc', '12345678-1234-1234-1234-123456789def')
 
@@ -8912,6 +9174,18 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMSharedLink' -Tag 'Unit', 'Set-IMSharedLink' {
+        It 'Should clear description and expiration without enabling upload or download' {
+            'bde7ceba-f301-4e9e-87a2-163937a2a3db' |
+                Set-IMSharedLink -Description $null -ExpiresAt $null -AllowUpload:$false -AllowDownload:$false -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateSharedLink -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('description') -and $null -eq $Body.description -and
+                $Body.ContainsKey('expiresAt') -and $null -eq $Body.expiresAt -and
+                $Body.ContainsKey('allowUpload') -and $Body.allowUpload -eq $false -and
+                $Body.ContainsKey('allowDownload') -and $Body.allowDownload -eq $false
+            }
+            { Set-IMSharedLink -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Description @{} -Confirm:$false } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiUpdateSharedLink -ModuleName PSImmich {
                 [pscustomobject]@{ id = $Id; key = 'share-key-123'; description = $Body.description }
@@ -9045,6 +9319,13 @@ InModuleScope $ProjectName {
         }
 
         Context 'List Operations' {
+            It 'Should preserve an explicit false coordinate filter separately from response coordinates' {
+                Get-IMTimeBucket -HasCoordinates $false -WithCoordinates $true
+                Should -Invoke Invoke-ImmichApiGetTimeBuckets -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $HasCoordinates -eq $false -and $WithCoordinates -eq $true
+                }
+            }
+
             It 'Should call the buckets API when no TimeBucket is given' {
                 $Result = Get-IMTimeBucket
                 Should -Invoke Invoke-ImmichApiGetTimeBuckets -ModuleName PSImmich -Times 1 -ParameterFilter {
@@ -9071,6 +9352,13 @@ InModuleScope $ProjectName {
         }
 
         Context 'Single Time Bucket Operations' {
+            It 'Should forward the coordinate filter to the single-bucket endpoint' {
+                Get-IMTimeBucket -TimeBucket '2024-02-01T00:00:00.000Z' -HasCoordinates $false
+                Should -Invoke Invoke-ImmichApiGetTimeBucket -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $HasCoordinates -eq $false -and $null -eq $WithCoordinates
+                }
+            }
+
             It 'Should call the bucket API with the time bucket' {
                 Get-IMTimeBucket -TimeBucket '2024-02-01T00:00:00.000Z'
                 Should -Invoke Invoke-ImmichApiGetTimeBucket -ModuleName PSImmich -Times 1 -ParameterFilter {
@@ -9200,8 +9488,8 @@ InModuleScope $ProjectName {
     }
     Describe 'Get-IMTopLargestAsset' -Tag 'Unit', 'Get-IMTopLargestAsset' {
         BeforeAll {
-            Mock Invoke-ImmichApiSearchLargeAssets -ModuleName PSImmich {
-                return @(
+            Mock Invoke-ImmichApiSearchAssets -ModuleName PSImmich {
+                return @{ assets = @{ items = @(
                     [PSCustomObject]@{
                         id               = '123e4567-e89b-12d3-a456-426614174000'
                         type             = 'IMAGE'
@@ -9224,7 +9512,7 @@ InModuleScope $ProjectName {
                             exifImageHeight = 1080
                         }
                     }
-                )
+                ) } }
             }
         }
 
@@ -9251,19 +9539,22 @@ InModuleScope $ProjectName {
         }
 
         Context 'Request mapping' {
-            It 'Should send the default Size of 100 when not explicitly provided' {
+            It 'Should request the largest timeline and archived assets without vault elevation' {
                 Get-IMTopLargestAsset
 
-                Should -Invoke Invoke-ImmichApiSearchLargeAssets -ModuleName PSImmich -Times 1 -Exactly -ParameterFilter {
-                    $Size -eq 100
+                Should -Invoke Invoke-ImmichApiSearchAssets -ModuleName PSImmich -Times 1 -Exactly -ParameterFilter {
+                    $Body.size -eq 100 -and $Body.withExif -eq $true -and
+                    $Body.orderBy.field -eq 'fileSizeInBytes' -and $Body.orderBy.direction -eq 'desc' -and
+                    $Body.filter.fileSizeInBytes.gt -eq 0 -and $Body.filter.visibility.Count -eq 1 -and
+                    ($Body.filter.visibility.in -join ',') -ceq 'timeline,archive'
                 }
             }
 
             It 'Should forward a custom Size' {
                 Get-IMTopLargestAsset -Size 50
 
-                Should -Invoke Invoke-ImmichApiSearchLargeAssets -ModuleName PSImmich -Times 1 -Exactly -ParameterFilter {
-                    $Size -eq 50
+                Should -Invoke Invoke-ImmichApiSearchAssets -ModuleName PSImmich -Times 1 -Exactly -ParameterFilter {
+                    $Body.size -eq 50
                 }
             }
 
@@ -9272,7 +9563,7 @@ InModuleScope $ProjectName {
 
                 Get-IMTopLargestAsset -Session $session
 
-                Should -Invoke Invoke-ImmichApiSearchLargeAssets -ModuleName PSImmich -ParameterFilter {
+                Should -Invoke Invoke-ImmichApiSearchAssets -ModuleName PSImmich -ParameterFilter {
                     $ImmichSession -eq $session
                 }
             }
@@ -9300,6 +9591,28 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Get-IMUser' -Tag 'Unit', 'Get-IMUser' {
+        It 'Should return all admin response fields for the current user' {
+            $ExpectedSession = [System.Runtime.Serialization.FormatterServices]::GetUninitializedObject([ImmichSession])
+            Mock Invoke-ImmichApiGetMyUser -ModuleName PSImmich {
+                return [pscustomobject]@{
+                    id = 'bde7ceba-f301-4e9e-87a2-163937a2a3db'; email = 'me@example.com'
+                    name = $null; isAdmin = $true; status = 'active'; quotaSizeInBytes = 4294967296
+                    storageLabel = 'photos'; quotaUsageInBytes = 123
+                }
+            }
+            $Result = Get-IMUser -Me -Session $ExpectedSession
+            $Result.GetType().Name | Should -Be 'UserAdminResponseDto'
+            $Result.isAdmin | Should -BeTrue
+            $Result.status | Should -Be 'active'
+            $Result.quotaSizeInBytes | Should -Be 4294967296
+            $Result.quotaUsageInBytes | Should -Be 123
+            $Result.storageLabel | Should -Be 'photos'
+            $Result.name | Should -BeNullOrEmpty
+            Should -Invoke Invoke-ImmichApiGetMyUser -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $ImmichSession -eq $ExpectedSession
+            }
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiSearchUsersAdmin {
                 return @(
@@ -9363,6 +9676,25 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMUser' -Tag 'Unit', 'New-IMUser' {
+        It 'Should preserve nullable quota and storage label values' {
+            New-IMUser -Email 'nullable@example.com' -Name 'Nullable' -QuotaSizeInBytes $null -StorageLabel $null | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('quotaSizeInBytes') -and $null -eq $Body.quotaSizeInBytes -and
+                $Body.ContainsKey('storageLabel') -and $null -eq $Body.storageLabel
+            }
+        }
+
+        It 'Should preserve a zero quota and reject invalid quota or label values' {
+            New-IMUser -Email 'zero@example.com' -Name 'Zero' -QuotaSizeInBytes 0 -StorageLabel '' | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('quotaSizeInBytes') -and $Body.quotaSizeInBytes -eq 0 -and
+                $Body.ContainsKey('storageLabel') -and $Body.storageLabel -ceq ''
+            }
+            { New-IMUser -Email 'bad@example.com' -Name 'Bad' -QuotaSizeInBytes -1 } | Should -Throw
+            { New-IMUser -Email 'bad@example.com' -Name 'Bad' -StorageLabel @{} } | Should -Throw '*string or null*'
+            Should -Invoke Invoke-ImmichApiCreateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateUserAdmin {
                 return [PSCustomObject]@{ id = 'new-user-guid'; email = 'new@example.com'; name = 'New User' }
@@ -9376,6 +9708,19 @@ InModuleScope $ProjectName {
                 Should -Invoke Invoke-ImmichApiCreateUserAdmin -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $Body.email -eq 'new@example.com' -and $Body.name -eq 'New User'
                 }
+            }
+
+            It 'Should omit an unbound optional password for an OAuth-only account' {
+                New-IMUser -Email 'oauth@example.com' -Name $null -Notify $false
+                Should -Invoke Invoke-ImmichApiCreateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    -not $Body.ContainsKey('password') -and $Body.ContainsKey('name') -and
+                    $null -eq $Body.name -and $Body.ContainsKey('notify') -and $Body.notify -eq $false
+                }
+            }
+
+            It 'Should reject an explicitly empty password before creating a user' {
+                { New-IMUser -Email 'new@example.com' -Name 'New User' -Password ([securestring]::new()) } | Should -Throw
+                Should -Invoke Invoke-ImmichApiCreateUserAdmin -ModuleName PSImmich -Exactly 0 -Scope It
             }
         }
     }
@@ -9421,6 +9766,21 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMUser' -Tag 'Unit', 'Set-IMUser' {
+        It 'Should clear nullable quota and storage label values through the pipeline' {
+            'bde7ceba-f301-4e9e-87a2-163937a2a3db' |
+                Set-IMUser -QuotaSizeInBytes $null -StorageLabel $null -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('quotaSizeInBytes') -and $null -eq $Body.quotaSizeInBytes -and
+                $Body.ContainsKey('storageLabel') -and $null -eq $Body.storageLabel
+            }
+        }
+
+        It 'Should reject an excessive quota and a non-string storage label before updating' {
+            { Set-IMUser -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -QuotaSizeInBytes 9007199254740992 -Confirm:$false } | Should -Throw
+            { Set-IMUser -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -StorageLabel @{} -Confirm:$false } | Should -Throw '*string or null*'
+            Should -Invoke Invoke-ImmichApiUpdateUserAdmin -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiUpdateUserAdmin {
                 return [PSCustomObject]@{ id = 'updated-user-guid'; name = 'Updated Name' }
@@ -9432,6 +9792,20 @@ InModuleScope $ProjectName {
                 Should -Invoke Invoke-ImmichApiUpdateUserAdmin -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $Id -eq '12345678-1234-5678-9012-123456789abc' -and $Body.name -eq 'Updated Name'
                 }
+            }
+
+            It 'Should preserve an explicitly null name without changing the password' {
+                '12345678-1234-5678-9012-123456789abc' | Set-IMUser -Name $null -QuotaSizeInBytes 0 -ShouldChangePassword $false -Confirm:$false
+                Should -Invoke Invoke-ImmichApiUpdateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.ContainsKey('name') -and $null -eq $Body.name -and
+                    $Body.quotaSizeInBytes -eq 0 -and $Body.shouldChangePassword -eq $false -and
+                    -not $Body.ContainsKey('password')
+                }
+            }
+
+            It 'Should reject an empty password before updating a user' {
+                { Set-IMUser -Id '12345678-1234-5678-9012-123456789abc' -Password ([securestring]::new()) -Confirm:$false } | Should -Throw
+                Should -Invoke Invoke-ImmichApiUpdateUserAdmin -ModuleName PSImmich -Exactly 0 -Scope It
             }
         }
     }
@@ -9447,6 +9821,33 @@ InModuleScope $ProjectName {
                 Should -Invoke Invoke-ImmichApiUpdateUserPreferencesAdmin -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $Id -eq '12345678-1234-1234-1234-123456789abc' -and $Body.avatar.color -eq 'orange'
                 }
+            }
+
+            It 'Should preserve Apprise false values and URL arrays with an explicit session' {
+                $ExpectedSession = [System.Runtime.Serialization.FormatterServices]::GetUninitializedObject([ImmichSession])
+                '12345678-1234-1234-1234-123456789abc' | Set-IMUserPreference -Session $ExpectedSession `
+                    -AppriseNotificationForAlbumInvite $false -AppriseNotificationForAlbumUpdate $true `
+                    -AppriseNotificationEnabled $false -AppriseNotificationUseServerConfig $false `
+                    -AppriseNotificationTag 'photos' -AppriseNotificationUrls @('json://one', 'json://two') -Confirm:$false
+                Should -Invoke Invoke-ImmichApiUpdateUserPreferencesAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $ImmichSession -eq $ExpectedSession -and
+                    $Body.appriseNotifications.ContainsKey('albumInvite') -and $Body.appriseNotifications.albumInvite -eq $false -and
+                    $Body.appriseNotifications.albumUpdate -eq $true -and
+                    $Body.appriseNotifications.ContainsKey('enabled') -and $Body.appriseNotifications.enabled -eq $false -and
+                    $Body.appriseNotifications.ContainsKey('useServerConfig') -and $Body.appriseNotifications.useServerConfig -eq $false -and
+                    $Body.appriseNotifications.tag -eq 'photos' -and
+                    $Body.appriseNotifications.urls.Count -eq 2 -and $Body.appriseNotifications.urls[1] -eq 'json://two' -and
+                    -not $Body.ContainsKey('emailNotifications')
+                }
+            }
+
+            It 'Should allow clearing Apprise URLs and reject empty URL entries' {
+                Set-IMUserPreference -Id '12345678-1234-1234-1234-123456789abc' -AppriseNotificationUrls @() -AppriseNotificationTag '' -Confirm:$false
+                Should -Invoke Invoke-ImmichApiUpdateUserPreferencesAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $Body.appriseNotifications.ContainsKey('urls') -and $Body.appriseNotifications.urls.Count -eq 0 -and
+                    $Body.appriseNotifications.ContainsKey('tag') -and $Body.appriseNotifications.tag -ceq ''
+                }
+                { Set-IMUserPreference -Id '12345678-1234-1234-1234-123456789abc' -AppriseNotificationUrls @('json://one', '') -Confirm:$false } | Should -Throw
             }
         }
     }
@@ -9929,6 +10330,23 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMWorkflow' -Tag 'Unit', 'New-IMWorkflow' {
+        It 'Should omit an unbound name when creating an unnamed workflow' {
+            New-IMWorkflow -Trigger AssetCreate | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateWorkflow -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                -not $Body.ContainsKey('name') -and -not $Body.ContainsKey('description') -and
+                $Body.trigger -eq 'AssetCreate' -and $Body.enabled -eq $true
+            }
+        }
+
+        It 'Should preserve explicitly null workflow names and descriptions' {
+            New-IMWorkflow -Trigger AssetTagged -Name $null -Description $null -Enabled:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateWorkflow -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('name') -and $null -eq $Body.name -and
+                $Body.ContainsKey('description') -and $null -eq $Body.description -and $Body.enabled -eq $false
+            }
+            { New-IMWorkflow -Trigger AssetCreate -Name @{} } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateWorkflow -ModuleName PSImmich {
                 return [pscustomobject]@{ id = '123e4567-e89b-12d3-a456-426614174000'; name = $Body.name; trigger = $Body.trigger; enabled = $Body.enabled; logging = $false; steps = @() }
@@ -9985,9 +10403,9 @@ InModuleScope $ProjectName {
         }
 
         Context 'Parameter validation' {
-            It 'Should require Name and Trigger' {
+            It 'Should require Trigger but allow an omitted Name' {
                 $command = Get-Command New-IMWorkflow
-                $command.Parameters['Name'].Attributes.Where({ $_ -is [Parameter] }).Mandatory | Should -Contain $true
+                $command.Parameters['Name'].Attributes.Where({ $_ -is [Parameter] }).Mandatory | Should -Not -Contain $true
                 $command.Parameters['Trigger'].Attributes.Where({ $_ -is [Parameter] }).Mandatory | Should -Contain $true
             }
 
@@ -9997,6 +10415,17 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMWorkflow' -Tag 'Unit', 'Set-IMWorkflow' {
+        It 'Should clear workflow names and descriptions while preserving false flags' {
+            'bde7ceba-f301-4e9e-87a2-163937a2a3db' |
+                Set-IMWorkflow -Name $null -Description $null -Enabled:$false -Logging:$false -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateWorkflow -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('name') -and $null -eq $Body.name -and
+                $Body.ContainsKey('description') -and $null -eq $Body.description -and
+                $Body.enabled -eq $false -and $Body.logging -eq $false
+            }
+            { Set-IMWorkflow -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Description @{} -Confirm:$false } | Should -Throw '*string or null*'
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiUpdateWorkflow -ModuleName PSImmich {
                 return [pscustomobject]@{ id = $Id; name = 'Updated'; trigger = 'AssetCreate'; enabled = $true; logging = $false; steps = @() }
@@ -10467,6 +10896,11 @@ InModuleScope $ProjectName {
             It 'Should reject an invalid status value' {
                 { Get-IMQueueJob -Name 'ocr' -Status 'bogus' } | Should -Throw
             }
+
+            It 'Should reject the removed paused job status' {
+                { Get-IMQueueJob -Name 'ocr' -Status 'paused' } | Should -Throw
+                Should -Invoke Invoke-ImmichApiGetQueueJobs -ModuleName PSImmich -Exactly 0 -Scope It
+            }
         }
     }
 
@@ -10502,6 +10936,25 @@ InModuleScope $ProjectName {
     }
 
     Describe 'Copy-IMAssetInfo' -Tag 'Unit', 'Copy-IMAssetInfo' {
+        It 'Should copy favorite state selectively and forward the explicit session' {
+            $ExpectedSession = [System.Runtime.Serialization.FormatterServices]::GetUninitializedObject([ImmichSession])
+            Copy-IMAssetInfo -SourceId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -TargetId '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Favorite -Session $ExpectedSession -Confirm:$false
+            Should -Invoke Invoke-ImmichApiCopyAsset -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $ImmichSession -eq $ExpectedSession -and $Body.favorite -eq $true -and
+                $Body.albums -eq $false -and $Body.sharedLinks -eq $false -and
+                $Body.sidecar -eq $false -and $Body.stack -eq $false -and
+                -not $Body.ContainsKey('metadata') -and $Body.Count -eq 7
+            }
+        }
+
+        It 'Should reject the unsupported Metadata switch even when explicitly false' {
+            { Copy-IMAssetInfo -SourceId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -TargetId '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Metadata -Confirm:$false } |
+                Should -Throw '*does not support copying asset metadata*'
+            { Copy-IMAssetInfo -SourceId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -TargetId '5a1f5a4e-2f1e-4b8e-9d0f-6c1d2e3f4a5b' -Metadata:$false -Confirm:$false } |
+                Should -Throw '*does not support copying asset metadata*'
+            Should -Invoke Invoke-ImmichApiCopyAsset -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCopyAsset -ModuleName PSImmich {
                 return $null
@@ -10530,7 +10983,7 @@ InModuleScope $ProjectName {
                     SourceId    = '123e4567-e89b-12d3-a456-426614174000'
                     TargetId    = '987fcdeb-51a2-43d5-b789-123456789abc'
                     Albums      = $true
-                    Metadata    = $true
+                    Favorite    = $true
                     SharedLinks = $false
                     Sidecar     = $false
                     Stack       = $false
@@ -10542,7 +10995,7 @@ InModuleScope $ProjectName {
                     $Body.sourceId -eq $params.SourceId -and
                     $Body.targetId -eq $params.TargetId -and
                     $Body.albums -eq $params.Albums -and
-                    $Body.metadata -eq $params.Metadata
+                    $Body.favorite -eq $params.Favorite -and -not $Body.ContainsKey('metadata')
                 }
             }
         }
@@ -10572,7 +11025,7 @@ InModuleScope $ProjectName {
 
                 Should -Invoke Invoke-ImmichApiCopyAsset -Times 1 -Exactly -ModuleName PSImmich -ParameterFilter {
                     $Body.albums -eq $true -and
-                    $Body.metadata -eq $true -and
+                    $Body.favorite -eq $true -and
                     $Body.sharedLinks -eq $true -and
                     $Body.sidecar -eq $true -and
                     $Body.stack -eq $true
@@ -10596,14 +11049,14 @@ InModuleScope $ProjectName {
                     SourceId = '123e4567-e89b-12d3-a456-426614174000'
                     TargetId = '987fcdeb-51a2-43d5-b789-123456789abc'
                     Albums   = $true
-                    Metadata = $true
+                    Favorite = $true
                 }
 
                 Copy-IMAssetInfo @params
 
                 Should -Invoke Invoke-ImmichApiCopyAsset -Times 1 -Exactly -ModuleName PSImmich -ParameterFilter {
                     $Body.albums -eq $true -and
-                    $Body.metadata -eq $true -and
+                    $Body.favorite -eq $true -and
                     $Body.sharedLinks -eq $false -and
                     $Body.sidecar -eq $false -and
                     $Body.stack -eq $false
@@ -10621,7 +11074,7 @@ InModuleScope $ProjectName {
 
                 Should -Invoke Invoke-ImmichApiCopyAsset -Times 1 -Exactly -ModuleName PSImmich -ParameterFilter {
                     $Body.albums -eq $false -and
-                    $Body.metadata -eq $false -and
+                    $Body.favorite -eq $false -and
                     $Body.sharedLinks -eq $false -and
                     $Body.sidecar -eq $false -and
                     $Body.stack -eq $false

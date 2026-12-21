@@ -12,7 +12,7 @@ function Invoke-ImmichApiUpdateTag
 
     $RelativePath = '/tags/' + [uri]::EscapeDataString($Id)
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

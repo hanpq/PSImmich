@@ -133,6 +133,42 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'Invoke-ImmichApiGetAdminConfigFields' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiGetAdminConfigFields
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'get') -and ($RelativePath -eq '/admin/config/fields') -and (-not [bool]$NoAuth)
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiGetAdminStorageTemplateOptions' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiGetAdminStorageTemplateOptions
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'get') -and ($RelativePath -eq '/admin/config/storage-template') -and (-not [bool]$NoAuth)
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiPreviewStorageTemplate' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiPreviewStorageTemplate -Body @{}
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'post') -and ($RelativePath -eq '/admin/config/storage-template/preview') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+            }
+        }
+    }
+
     Describe 'Invoke-ImmichApiListDatabaseBackups' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
         BeforeAll {
             Mock -CommandName InvokeImmichRestMethod -MockWith { }
@@ -332,6 +368,30 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'Invoke-ImmichApiPreviewNotificationTemplateAdmin' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiPreviewNotificationTemplateAdmin -Name 'test' -Body @{}
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'post') -and ($RelativePath -eq '/admin/notifications/templates/test/preview') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiSendTestAppriseAdmin' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiSendTestAppriseAdmin -Body @{}
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'post') -and ($RelativePath -eq '/admin/notifications/test-apprise') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+            }
+        }
+    }
+
     Describe 'Invoke-ImmichApiSendTestEmailAdmin' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
         BeforeAll {
             Mock -CommandName InvokeImmichRestMethod -MockWith { }
@@ -394,7 +454,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateUserAdmin -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/admin/users/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/admin/users/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -449,7 +509,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateUserPreferencesAdmin -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/admin/users/sample/preferences') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/admin/users/sample/preferences') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -729,7 +789,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateApiKey -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/api-keys/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/api-keys/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -839,7 +899,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateAssets -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/assets') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/assets') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -961,7 +1021,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateAsset -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/assets/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/assets/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -1093,9 +1153,9 @@ InModuleScope $ProjectName {
         }
 
         It 'Should forward every supplied query and header parameter' {
-            Invoke-ImmichApiViewAsset -Id 'sample' -Edited $true -Key 'sample' -Size 'original' -Slug 'sample'
+            Invoke-ImmichApiViewAsset -Id 'sample' -Edited $true -Key 'sample' -Size 'fullsize' -Slug 'sample'
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'get') -and ($RelativePath -eq '/assets/sample/thumbnail') -and (-not [bool]$NoAuth) -and ($QueryParameters['edited'] -eq $true) -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['size'] -eq 'original') -and ($QueryParameters['slug'] -eq 'sample')
+                ($Method -eq 'get') -and ($RelativePath -eq '/assets/sample/thumbnail') -and (-not [bool]$NoAuth) -and ($QueryParameters['edited'] -eq $true) -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['size'] -eq 'fullsize') -and ($QueryParameters['slug'] -eq 'sample')
             }
         }
     }
@@ -1215,6 +1275,30 @@ InModuleScope $ProjectName {
             Invoke-ImmichApiChangePassword -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
                 ($Method -eq 'post') -and ($RelativePath -eq '/auth/change-password') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiCreateAuthCode' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiCreateAuthCode -Body @{}
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'post') -and ($RelativePath -eq '/auth/code') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiExchangeAuthCode' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiExchangeAuthCode -Body @{}
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'post') -and ($RelativePath -eq '/auth/exchange') -and ([bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -1660,7 +1744,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateLibrary -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/libraries/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/libraries/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -1813,7 +1897,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateMemory -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/memories/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/memories/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -1893,6 +1977,18 @@ InModuleScope $ProjectName {
             Invoke-ImmichApiDeleteNotifications -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
                 ($Method -eq 'delete') -and ($RelativePath -eq '/notifications') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiGetAppriseTags' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiGetAppriseTags
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'get') -and ($RelativePath -eq '/notifications/apprise/tags') -and (-not [bool]$NoAuth)
             }
         }
     }
@@ -2025,18 +2121,6 @@ InModuleScope $ProjectName {
             Invoke-ImmichApiCreatePartner -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
                 ($Method -eq 'post') -and ($RelativePath -eq '/partners') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
-            }
-        }
-    }
-
-    Describe 'Invoke-ImmichApiCreatePartnerDeprecated' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
-        BeforeAll {
-            Mock -CommandName InvokeImmichRestMethod -MockWith { }
-        }
-        It 'Should send the route method and path with required parameters' {
-            Invoke-ImmichApiCreatePartnerDeprecated -Id 'sample'
-            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'post') -and ($RelativePath -eq '/partners/sample') -and (-not [bool]$NoAuth)
             }
         }
     }
@@ -2297,7 +2381,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdatePerson -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/people/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/people/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -2874,7 +2958,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateSession -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/sessions/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/sessions/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -3094,7 +3178,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateStack -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/stacks/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/stacks/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -3315,6 +3399,30 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'Invoke-ImmichApiBulkUntagAssets' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiBulkUntagAssets -Body @{}
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'delete') -and ($RelativePath -eq '/tags/assets') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiQueryTagsForAssets' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiQueryTagsForAssets -Body @{}
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'post') -and ($RelativePath -eq '/tags/assets/search') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+            }
+        }
+    }
+
     Describe 'Invoke-ImmichApiGetTagById' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
         BeforeAll {
             Mock -CommandName InvokeImmichRestMethod -MockWith { }
@@ -3334,7 +3442,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateTag -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/tags/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/tags/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -3387,9 +3495,9 @@ InModuleScope $ProjectName {
         }
 
         It 'Should forward every supplied query and header parameter' {
-            Invoke-ImmichApiGetTimeBucket -AlbumId 'sample' -Bbox 'sample' -IsFavorite $true -IsTrashed $true -Key 'sample' -Order 'asc' -OrderBy 'takenAt' -PersonId 'sample' -Slug 'sample' -TagId 'sample' -TimeBucket 'sample' -UserId 'sample' -Visibility 'archive' -WithCoordinates $true -WithPartners $true -WithStacked $true
+            Invoke-ImmichApiGetTimeBucket -AlbumId 'sample' -Bbox 'sample' -HasCoordinates $true -IsFavorite $true -IsTrashed $true -Key 'sample' -Order 'asc' -OrderBy 'takenAt' -PersonId 'sample' -Slug 'sample' -TagId 'sample' -TimeBucket 'sample' -UserId 'sample' -Visibility 'archive' -WithCoordinates $true -WithPartners $true -WithStacked $true
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'get') -and ($RelativePath -eq '/timeline/bucket') -and (-not [bool]$NoAuth) -and ($QueryParameters['albumId'] -eq 'sample') -and ($QueryParameters['bbox'] -eq 'sample') -and ($QueryParameters['isFavorite'] -eq $true) -and ($QueryParameters['isTrashed'] -eq $true) -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['order'] -eq 'asc') -and ($QueryParameters['orderBy'] -eq 'takenAt') -and ($QueryParameters['personId'] -eq 'sample') -and ($QueryParameters['slug'] -eq 'sample') -and ($QueryParameters['tagId'] -eq 'sample') -and ($QueryParameters['timeBucket'] -eq 'sample') -and ($QueryParameters['userId'] -eq 'sample') -and ($QueryParameters['visibility'] -eq 'archive') -and ($QueryParameters['withCoordinates'] -eq $true) -and ($QueryParameters['withPartners'] -eq $true) -and ($QueryParameters['withStacked'] -eq $true)
+                ($Method -eq 'get') -and ($RelativePath -eq '/timeline/bucket') -and (-not [bool]$NoAuth) -and ($QueryParameters['albumId'] -eq 'sample') -and ($QueryParameters['bbox'] -eq 'sample') -and ($QueryParameters['hasCoordinates'] -eq $true) -and ($QueryParameters['isFavorite'] -eq $true) -and ($QueryParameters['isTrashed'] -eq $true) -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['order'] -eq 'asc') -and ($QueryParameters['orderBy'] -eq 'takenAt') -and ($QueryParameters['personId'] -eq 'sample') -and ($QueryParameters['slug'] -eq 'sample') -and ($QueryParameters['tagId'] -eq 'sample') -and ($QueryParameters['timeBucket'] -eq 'sample') -and ($QueryParameters['userId'] -eq 'sample') -and ($QueryParameters['visibility'] -eq 'archive') -and ($QueryParameters['withCoordinates'] -eq $true) -and ($QueryParameters['withPartners'] -eq $true) -and ($QueryParameters['withStacked'] -eq $true)
             }
         }
     }
@@ -3406,9 +3514,9 @@ InModuleScope $ProjectName {
         }
 
         It 'Should forward every supplied query and header parameter' {
-            Invoke-ImmichApiGetTimeBuckets -AlbumId 'sample' -Bbox 'sample' -IsFavorite $true -IsTrashed $true -Key 'sample' -Order 'asc' -OrderBy 'takenAt' -PersonId 'sample' -Slug 'sample' -TagId 'sample' -UserId 'sample' -Visibility 'archive' -WithCoordinates $true -WithPartners $true -WithStacked $true
+            Invoke-ImmichApiGetTimeBuckets -AlbumId 'sample' -Bbox 'sample' -HasCoordinates $true -IsFavorite $true -IsTrashed $true -Key 'sample' -Order 'asc' -OrderBy 'takenAt' -PersonId 'sample' -Slug 'sample' -TagId 'sample' -UserId 'sample' -Visibility 'archive' -WithCoordinates $true -WithPartners $true -WithStacked $true
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'get') -and ($RelativePath -eq '/timeline/buckets') -and (-not [bool]$NoAuth) -and ($QueryParameters['albumId'] -eq 'sample') -and ($QueryParameters['bbox'] -eq 'sample') -and ($QueryParameters['isFavorite'] -eq $true) -and ($QueryParameters['isTrashed'] -eq $true) -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['order'] -eq 'asc') -and ($QueryParameters['orderBy'] -eq 'takenAt') -and ($QueryParameters['personId'] -eq 'sample') -and ($QueryParameters['slug'] -eq 'sample') -and ($QueryParameters['tagId'] -eq 'sample') -and ($QueryParameters['userId'] -eq 'sample') -and ($QueryParameters['visibility'] -eq 'archive') -and ($QueryParameters['withCoordinates'] -eq $true) -and ($QueryParameters['withPartners'] -eq $true) -and ($QueryParameters['withStacked'] -eq $true)
+                ($Method -eq 'get') -and ($RelativePath -eq '/timeline/buckets') -and (-not [bool]$NoAuth) -and ($QueryParameters['albumId'] -eq 'sample') -and ($QueryParameters['bbox'] -eq 'sample') -and ($QueryParameters['hasCoordinates'] -eq $true) -and ($QueryParameters['isFavorite'] -eq $true) -and ($QueryParameters['isTrashed'] -eq $true) -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['order'] -eq 'asc') -and ($QueryParameters['orderBy'] -eq 'takenAt') -and ($QueryParameters['personId'] -eq 'sample') -and ($QueryParameters['slug'] -eq 'sample') -and ($QueryParameters['tagId'] -eq 'sample') -and ($QueryParameters['userId'] -eq 'sample') -and ($QueryParameters['visibility'] -eq 'archive') -and ($QueryParameters['withCoordinates'] -eq $true) -and ($QueryParameters['withPartners'] -eq $true) -and ($QueryParameters['withStacked'] -eq $true)
             }
         }
     }
@@ -3449,6 +3557,113 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'Invoke-ImmichApiStartUpload' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiStartUpload -RawBody ([byte[]]@(0, 128, 255)) -ReprDigest 'sample' -XImmichAssetData 'sample'
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'post') -and ($RelativePath -eq '/uploads') -and (-not [bool]$NoAuth) -and ($RawBody -is [byte[]] -and ($RawBody -join ',') -eq '0,128,255') -and ($ContentType -eq 'application/octet-stream') -and ($Headers['repr-digest'] -eq 'sample') -and ($Headers['x-immich-asset-data'] -eq 'sample')
+            }
+        }
+
+        It 'Should forward every supplied query and header parameter' {
+            Invoke-ImmichApiStartUpload -RawBody ([byte[]]@(0, 128, 255)) -Key 'sample' -ReprDigest 'sample' -Slug 'sample' -UploadComplete '?0' -UploadDraftInteropVersion 1 -UploadLength 1 -XImmichAssetData 'sample'
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'post') -and ($RelativePath -eq '/uploads') -and (-not [bool]$NoAuth) -and ($RawBody -is [byte[]] -and ($RawBody -join ',') -eq '0,128,255') -and ($ContentType -eq 'application/octet-stream') -and ($QueryParameters['key'] -eq 'sample') -and ($Headers['repr-digest'] -eq 'sample') -and ($QueryParameters['slug'] -eq 'sample') -and ($Headers['upload-complete'] -eq '?0') -and ($Headers['upload-draft-interop-version'] -eq '1') -and ($Headers['upload-length'] -eq '1') -and ($Headers['x-immich-asset-data'] -eq 'sample')
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiGetUploadOptions' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiGetUploadOptions
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'options') -and ($RelativePath -eq '/uploads') -and ([bool]$NoAuth)
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiGetUploadStatus' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiGetUploadStatus -Id 'sample'
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'get') -and ($RelativePath -eq '/uploads/sample') -and (-not [bool]$NoAuth)
+            }
+        }
+
+        It 'Should forward every supplied query and header parameter' {
+            Invoke-ImmichApiGetUploadStatus -Id 'sample' -Key 'sample' -Slug 'sample'
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'get') -and ($RelativePath -eq '/uploads/sample') -and (-not [bool]$NoAuth) -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['slug'] -eq 'sample')
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiResumeUpload' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiResumeUpload -Id 'sample' -RawBody ([byte[]]@(0, 128, 255)) -UploadComplete '?0' -UploadOffset 1
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'patch') -and ($RelativePath -eq '/uploads/sample') -and (-not [bool]$NoAuth) -and ($RawBody -is [byte[]] -and ($RawBody -join ',') -eq '0,128,255') -and ($ContentType -eq 'application/partial-upload') -and ($Headers['upload-complete'] -eq '?0') -and ($Headers['upload-offset'] -eq '1')
+            }
+        }
+
+        It 'Should forward every supplied query and header parameter' {
+            Invoke-ImmichApiResumeUpload -Id 'sample' -RawBody ([byte[]]@(0, 128, 255)) -Key 'sample' -Slug 'sample' -UploadComplete '?0' -UploadLength 1 -UploadOffset 1
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'patch') -and ($RelativePath -eq '/uploads/sample') -and (-not [bool]$NoAuth) -and ($RawBody -is [byte[]] -and ($RawBody -join ',') -eq '0,128,255') -and ($ContentType -eq 'application/partial-upload') -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['slug'] -eq 'sample') -and ($Headers['upload-complete'] -eq '?0') -and ($Headers['upload-length'] -eq '1') -and ($Headers['upload-offset'] -eq '1')
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiCancelUpload' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiCancelUpload -Id 'sample'
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'delete') -and ($RelativePath -eq '/uploads/sample') -and (-not [bool]$NoAuth)
+            }
+        }
+
+        It 'Should forward every supplied query and header parameter' {
+            Invoke-ImmichApiCancelUpload -Id 'sample' -Key 'sample' -Slug 'sample'
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'delete') -and ($RelativePath -eq '/uploads/sample') -and (-not [bool]$NoAuth) -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['slug'] -eq 'sample')
+            }
+        }
+    }
+
+    Describe 'Invoke-ImmichApiUploadSidecar' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiUploadSidecar -Id 'sample' -RawBody ([byte[]]@(0, 128, 255))
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'put') -and ($RelativePath -eq '/uploads/sample/sidecar') -and (-not [bool]$NoAuth) -and ($RawBody -is [byte[]] -and ($RawBody -join ',') -eq '0,128,255') -and ($ContentType -eq 'application/xml')
+            }
+        }
+
+        It 'Should forward every supplied query and header parameter' {
+            Invoke-ImmichApiUploadSidecar -Id 'sample' -RawBody ([byte[]]@(0, 128, 255)) -Key 'sample' -Slug 'sample'
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'put') -and ($RelativePath -eq '/uploads/sample/sidecar') -and (-not [bool]$NoAuth) -and ($RawBody -is [byte[]] -and ($RawBody -join ',') -eq '0,128,255') -and ($ContentType -eq 'application/xml') -and ($QueryParameters['key'] -eq 'sample') -and ($QueryParameters['slug'] -eq 'sample')
+            }
+        }
+    }
+
     Describe 'Invoke-ImmichApiSearchUsers' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
         BeforeAll {
             Mock -CommandName InvokeImmichRestMethod -MockWith { }
@@ -3480,7 +3695,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateMyUser -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/users/me') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/users/me') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -3595,7 +3810,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateMyPreferences -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/users/me/preferences') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/users/me/preferences') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
@@ -3734,7 +3949,7 @@ InModuleScope $ProjectName {
         It 'Should send the route method and path with required parameters' {
             Invoke-ImmichApiUpdateWorkflow -Id 'sample' -Body @{}
             Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
-                ($Method -eq 'put') -and ($RelativePath -eq '/workflows/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
+                ($Method -eq 'patch') -and ($RelativePath -eq '/workflows/sample') -and (-not [bool]$NoAuth) -and ($Body -is [hashtable])
             }
         }
     }
