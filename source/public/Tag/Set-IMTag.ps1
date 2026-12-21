@@ -1,4 +1,4 @@
-﻿function Set-IMTag
+function Set-IMTag
 {
     <#
     .SYNOPSIS
@@ -18,7 +18,11 @@
     .PARAMETER RemoveAssets
         Defines the assets to untag
     .PARAMETER Color
-        Defines the tag color, acceppts a HEX string ie, #000000
+        Defines the tag color as a hexadecimal string, for example #000000.
+    .PARAMETER ClearColor
+        Clears the tag color by sending an explicit null instead of an empty string.
+    .PARAMETER NewName
+        Renames the tag. A tag name cannot contain a slash.
     .EXAMPLE
         Set-IMTag -AddAssets <assetid>
 
@@ -51,12 +55,28 @@
         $RemoveAssets,
 
         [Parameter()]
+        [ValidatePattern('^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$')]
         [string]
-        $Color
+        $Color,
+
+        [Parameter()]
+        [ValidateScript({ $_ -eq $true })]
+        [switch]
+        $ClearColor,
+
+        [Parameter()]
+        [AllowEmptyString()]
+        [ValidatePattern('^[^/]*$')]
+        [string]
+        $NewName
     )
 
     begin
     {
+        if ($ClearColor -and $PSBoundParameters.ContainsKey('Color'))
+        {
+            throw 'Color and ClearColor cannot be specified together.'
+        }
         if ($PSCmdlet.ParameterSetName -eq 'tagName')
         {
             $TagObject = Get-IMTag | Where-Object { $_.name -eq $tagName }
@@ -84,9 +104,22 @@
                 {
                     Invoke-ImmichApiUntagAssets -Id $PSItem -Body @{ids = ($RemoveAssets -as [string[]]) } -ImmichSession $Session
                 }
-                if ($PSBoundParameters.Keys -contains 'Color')
+                $Body = @{}
+                if ($PSBoundParameters.ContainsKey('Color'))
                 {
-                    Invoke-ImmichApiUpdateTag -Id $PSItem -Body @{color = $Color } -ImmichSession $Session
+                    $Body.color = $Color
+                }
+                elseif ($ClearColor)
+                {
+                    $Body.color = $null
+                }
+                if ($PSBoundParameters.ContainsKey('NewName'))
+                {
+                    $Body.name = $NewName
+                }
+                if ($Body.Count -gt 0)
+                {
+                    Invoke-ImmichApiUpdateTag -Id $PSItem -Body $Body -ImmichSession $Session
                 }
             }
         }
