@@ -236,6 +236,35 @@ InModuleScope $ProjectName {
         }
 
         Context 'When constructing a generated DTO from a response object' {
+            It 'preserves an omitted optional step flag without fabricating false' {
+                [PluginTemplateStepResponseDto]::new().enabled | Should -BeNullOrEmpty
+                [PluginTemplateStepResponseDto]::new([pscustomobject]@{ method = 'sample'; config = $null }).enabled |
+                    Should -BeNullOrEmpty
+            }
+            It 'preserves an explicitly supplied optional step flag' -TestCases @(
+                @{ Enabled = $false }
+                @{ Enabled = $true }
+            ) {
+                param($Enabled)
+                $Dto = [PluginTemplateStepResponseDto]::new([pscustomobject]@{ enabled = $Enabled })
+                $Dto.enabled | Should -BeOfType ([bool])
+                $Dto.enabled | Should -Be $Enabled
+            }
+            It 'keeps optional notification read dates null when omitted or null while typing present dates' {
+                [NotificationDto]::new().readAt | Should -BeNullOrEmpty
+                [NotificationDto]::new([pscustomobject]@{ title = 'Unread' }).readAt | Should -BeNullOrEmpty
+                [NotificationDto]::new([pscustomobject]@{ readAt = $null }).readAt | Should -BeNullOrEmpty
+                $Dto = [NotificationDto]::new([pscustomobject]@{ readAt = '2024-01-02T03:04:05Z' })
+                $Dto.readAt | Should -BeOfType ([datetime])
+                $Dto.readAt | Should -Be ([datetime]'2024-01-02T03:04:05Z')
+                { $Dto.readAt = 'not-a-date' } | Should -Throw
+            }
+            It 'preserves zero for an optional integer rather than confusing it with absence' {
+                [AssetMediaCreateDto]::new([pscustomobject]@{}).duration | Should -BeNullOrEmpty
+                $Dto = [AssetMediaCreateDto]::new([pscustomobject]@{ duration = 0 })
+                $Dto.duration | Should -Be 0
+                $Dto.duration | Should -BeOfType ([long])
+            }
             It 'maps bounded OpenAPI integers larger than Int32 without an int64 format' {
                 [TagBulkAssetsResponseDto]::new([pscustomobject]@{ count = 4294967296 }).count | Should -Be 4294967296
             }

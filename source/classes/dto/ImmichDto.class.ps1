@@ -274,7 +274,7 @@ class AdminConfigGeneratedFullsizeImageDto
     [string]$effort
     [bool]$enabled
     [string]$format
-    [bool]$progressive
+    [Nullable[bool]]$progressive
     [int]$quality
 
     AdminConfigGeneratedFullsizeImageDto()
@@ -295,7 +295,7 @@ class AdminConfigGeneratedImageDto
 {
     [string]$effort
     [string]$format
-    [bool]$progressive
+    [Nullable[bool]]$progressive
     [int]$quality
     [long]$size
 
@@ -1148,15 +1148,15 @@ class AlbumResponseDto
     [ContributorCountResponseDto[]]$contributorCounts
     [datetime]$createdAt
     [string]$description
-    [datetime]$endDate
+    [Nullable[datetime]]$endDate
     [bool]$hasSharedLink
     [string]$id
     [bool]$isActivityEnabled
     [bool]$isPinned
-    [datetime]$lastModifiedAssetTimestamp
+    [Nullable[datetime]]$lastModifiedAssetTimestamp
     [string]$order
     [bool]$shared
-    [datetime]$startDate
+    [Nullable[datetime]]$startDate
     [datetime]$updatedAt
 
     AlbumResponseDto()
@@ -1400,12 +1400,12 @@ class AppriseNotificationsResponse
 
 class AppriseNotificationsUpdate
 {
-    [bool]$albumInvite
-    [bool]$albumUpdate
-    [bool]$enabled
+    [Nullable[bool]]$albumInvite
+    [Nullable[bool]]$albumUpdate
+    [Nullable[bool]]$enabled
     [string]$tag
     [string[]]$urls
-    [bool]$useServerConfig
+    [Nullable[bool]]$useServerConfig
 
     AppriseNotificationsUpdate()
     {
@@ -1440,7 +1440,7 @@ class AppriseTagsResponseDto
 
 class AssetBulkDeleteDto
 {
-    [bool]$force
+    [Nullable[bool]]$force
     [string[]]$ids
 
     AssetBulkDeleteDto()
@@ -1457,13 +1457,13 @@ class AssetBulkDeleteDto
 class AssetBulkUpdateDto
 {
     [string]$dateTimeOriginal
-    [long]$dateTimeRelative
+    [Nullable[long]]$dateTimeRelative
     [string]$description
     [string]$duplicateId
     [string[]]$ids
-    [bool]$isFavorite
-    [double]$latitude
-    [double]$longitude
+    [Nullable[bool]]$isFavorite
+    [Nullable[double]]$latitude
+    [Nullable[double]]$longitude
     [Nullable[int]]$rating
     [string]$timeZone
     [string]$visibility
@@ -1528,7 +1528,7 @@ class AssetBulkUploadCheckResult
     [string]$action
     [string]$assetId
     [string]$id
-    [bool]$isTrashed
+    [Nullable[bool]]$isTrashed
     [string]$reason
 
     AssetBulkUploadCheckResult()
@@ -1566,12 +1566,12 @@ class AssetBulkUploadCheckResponseDto
 
 class AssetCopyDto
 {
-    [bool]$albums
-    [bool]$favorite
-    [bool]$sharedLinks
-    [bool]$sidecar
+    [Nullable[bool]]$albums
+    [Nullable[bool]]$favorite
+    [Nullable[bool]]$sharedLinks
+    [Nullable[bool]]$sidecar
     [string]$sourceId
-    [bool]$stack
+    [Nullable[bool]]$stack
     [string]$targetId
 
     AssetCopyDto()
@@ -1759,14 +1759,14 @@ class PersonResponseDto
     [string]$birthDate
     [string]$color
     [string]$id
-    [bool]$isFavorite
+    [Nullable[bool]]$isFavorite
     [bool]$isHidden
     [string]$name
     [PersonOtherResponseDto[]]$otherPeople
     [PeopleUserResponseDto[]]$sharedBy
     [PeopleUserResponseDto[]]$sharedWith
     [string]$thumbnailPath
-    [datetime]$updatedAt
+    [Nullable[datetime]]$updatedAt
 
     PersonResponseDto()
     {
@@ -1960,11 +1960,11 @@ class AssetMetadataUpsertItemDto
 class AssetMediaCreateDto
 {
     [object]$assetData
-    [long]$duration
+    [Nullable[long]]$duration
     [datetime]$fileCreatedAt
     [datetime]$fileModifiedAt
     [string]$filename
-    [bool]$isFavorite
+    [Nullable[bool]]$isFavorite
     [string]$livePhotoVideoId
     [AssetMetadataUpsertItemDto[]]$metadata
     [object]$sidecarData
@@ -2543,7 +2543,7 @@ class CastResponse
 
 class CastUpdate
 {
-    [bool]$gCastEnabled
+    [Nullable[bool]]$gCastEnabled
 
     CastUpdate()
     {
@@ -2557,7 +2557,7 @@ class CastUpdate
 
 class ChangePasswordDto
 {
-    [bool]$invalidateSessions
+    [Nullable[bool]]$invalidateSessions
     [string]$newPassword
     [string]$password
 
@@ -2766,12 +2766,12 @@ class DatabaseBackupUploadDto
 
 class DateFilter
 {
-    [datetime]$eq
-    [datetime]$gt
-    [datetime]$gte
-    [datetime]$lt
-    [datetime]$lte
-    [datetime]$ne
+    [Nullable[datetime]]$eq
+    [Nullable[datetime]]$gt
+    [Nullable[datetime]]$gte
+    [Nullable[datetime]]$lt
+    [Nullable[datetime]]$lte
+    [Nullable[datetime]]$ne
 
     DateFilter()
     {
@@ -2791,10 +2791,10 @@ class DateFilter
 class DateFilterNullable
 {
     [Nullable[datetime]]$eq
-    [datetime]$gt
-    [datetime]$gte
-    [datetime]$lt
-    [datetime]$lte
+    [Nullable[datetime]]$gt
+    [Nullable[datetime]]$gte
+    [Nullable[datetime]]$lt
+    [Nullable[datetime]]$lte
     [Nullable[datetime]]$ne
 
     DateFilterNullable()
@@ -2816,7 +2816,7 @@ class DownloadArchiveDto
 {
     [string]$archiveName
     [string[]]$assetIds
-    [bool]$edited
+    [Nullable[bool]]$edited
 
     DownloadArchiveDto()
     {
@@ -2849,7 +2849,7 @@ class DownloadArchiveInfo
 class DownloadInfoDto
 {
     [string]$albumId
-    [long]$archiveSize
+    [Nullable[long]]$archiveSize
     [string[]]$assetIds
     [string]$userId
 
@@ -2900,8 +2900,8 @@ class DownloadResponseDto
 
 class DownloadUpdate
 {
-    [long]$archiveSize
-    [bool]$includeEmbeddedVideos
+    [Nullable[long]]$archiveSize
+    [Nullable[bool]]$includeEmbeddedVideos
 
     DownloadUpdate()
     {
@@ -2984,9 +2984,9 @@ class EmailNotificationsResponse
 
 class EmailNotificationsUpdate
 {
-    [bool]$albumInvite
-    [bool]$albumUpdate
-    [bool]$enabled
+    [Nullable[bool]]$albumInvite
+    [Nullable[bool]]$albumUpdate
+    [Nullable[bool]]$enabled
 
     EmailNotificationsUpdate()
     {
@@ -3077,8 +3077,8 @@ class FoldersResponse
 
 class FoldersUpdate
 {
-    [bool]$enabled
-    [bool]$sidebarWeb
+    [Nullable[bool]]$enabled
+    [Nullable[bool]]$sidebarWeb
 
     FoldersUpdate()
     {
@@ -3388,7 +3388,7 @@ class MaintenanceStatusResponseDto
     [bool]$active
     [string]$error
     [string]$futoBackupsJobId
-    [long]$progress
+    [Nullable[long]]$progress
     [string]$task
 
     MaintenanceStatusResponseDto()
@@ -3473,9 +3473,9 @@ class MemoriesResponse
 
 class MemoriesUpdate
 {
-    [long]$duration
-    [bool]$enabled
-    [bool]$sidebarWeb
+    [Nullable[long]]$duration
+    [Nullable[bool]]$enabled
+    [Nullable[bool]]$sidebarWeb
 
     MemoriesUpdate()
     {
@@ -3511,11 +3511,11 @@ class MemoryCreateDto
 {
     [string[]]$assetIds
     [MemoryDataDto]$data
-    [datetime]$hideAt
-    [bool]$isSaved
+    [Nullable[datetime]]$hideAt
+    [Nullable[bool]]$isSaved
     [datetime]$memoryAt
-    [datetime]$seenAt
-    [datetime]$showAt
+    [Nullable[datetime]]$seenAt
+    [Nullable[datetime]]$showAt
     [string]$type
 
     MemoryCreateDto()
@@ -3540,14 +3540,14 @@ class MemoryResponseDto
     [AssetResponseDto[]]$assets
     [datetime]$createdAt
     [MemoryDataDto]$data
-    [datetime]$deletedAt
-    [datetime]$hideAt
+    [Nullable[datetime]]$deletedAt
+    [Nullable[datetime]]$hideAt
     [string]$id
     [bool]$isSaved
     [datetime]$memoryAt
     [string]$ownerId
-    [datetime]$seenAt
-    [datetime]$showAt
+    [Nullable[datetime]]$seenAt
+    [Nullable[datetime]]$showAt
     [string]$type
     [datetime]$updatedAt
 
@@ -3594,9 +3594,9 @@ class MemoryStatisticsResponseDto
 
 class MemoryUpdateDto
 {
-    [bool]$isSaved
-    [datetime]$memoryAt
-    [datetime]$seenAt
+    [Nullable[bool]]$isSaved
+    [Nullable[datetime]]$memoryAt
+    [Nullable[datetime]]$seenAt
 
     MemoryUpdateDto()
     {
@@ -3694,13 +3694,13 @@ class StringPatternFilter
 
 class NumberFilter
 {
-    [double]$eq
-    [double]$gt
-    [double]$gte
+    [Nullable[double]]$eq
+    [Nullable[double]]$gt
+    [Nullable[double]]$gte
     [double[]]$in
-    [double]$lt
-    [double]$lte
-    [double]$ne
+    [Nullable[double]]$lt
+    [Nullable[double]]$lte
+    [Nullable[double]]$ne
     [double[]]$notIn
 
     NumberFilter()
@@ -3737,11 +3737,11 @@ class StringSimilarityFilter
 class NumberFilterNullable
 {
     [Nullable[double]]$eq
-    [double]$gt
-    [double]$gte
+    [Nullable[double]]$gt
+    [Nullable[double]]$gte
     [double[]]$in
-    [double]$lt
-    [double]$lte
+    [Nullable[double]]$lt
+    [Nullable[double]]$lte
     [Nullable[double]]$ne
     [double[]]$notIn
 
@@ -3938,18 +3938,18 @@ class MetadataSearchDto
     [string]$checksum
     [string]$city
     [string]$country
-    [datetime]$createdAfter
-    [datetime]$createdBefore
+    [Nullable[datetime]]$createdAfter
+    [Nullable[datetime]]$createdBefore
     [string]$cursor
     [string]$description
     [string]$encodedVideoPath
     [SearchFilter]$filter
     [string]$id
-    [bool]$isEncoded
-    [bool]$isFavorite
-    [bool]$isMotion
-    [bool]$isNotInAlbum
-    [bool]$isOffline
+    [Nullable[bool]]$isEncoded
+    [Nullable[bool]]$isFavorite
+    [Nullable[bool]]$isMotion
+    [Nullable[bool]]$isNotInAlbum
+    [Nullable[bool]]$isOffline
     [string]$lensModel
     [string]$libraryId
     [string]$make
@@ -3959,26 +3959,26 @@ class MetadataSearchDto
     [SearchOrder]$orderBy
     [string]$originalFileName
     [string]$originalPath
-    [long]$page
+    [Nullable[long]]$page
     [string[]]$personIds
     [string]$previewPath
     [Nullable[int]]$rating
-    [int]$size
+    [Nullable[int]]$size
     [string]$state
     [string[]]$tagIds
-    [datetime]$takenAfter
-    [datetime]$takenBefore
+    [Nullable[datetime]]$takenAfter
+    [Nullable[datetime]]$takenBefore
     [string]$thumbnailPath
-    [datetime]$trashedAfter
-    [datetime]$trashedBefore
+    [Nullable[datetime]]$trashedAfter
+    [Nullable[datetime]]$trashedBefore
     [string]$type
-    [datetime]$updatedAfter
-    [datetime]$updatedBefore
+    [Nullable[datetime]]$updatedAfter
+    [Nullable[datetime]]$updatedBefore
     [string]$visibility
-    [bool]$withDeleted
-    [bool]$withExif
-    [bool]$withPeople
-    [bool]$withStacked
+    [Nullable[bool]]$withDeleted
+    [Nullable[bool]]$withExif
+    [Nullable[bool]]$withPeople
+    [Nullable[bool]]$withStacked
 
     MetadataSearchDto()
     {
@@ -4100,7 +4100,7 @@ class NotificationDto
     [string]$description
     [string]$id
     [string]$level
-    [datetime]$readAt
+    [Nullable[datetime]]$readAt
     [string]$title
     [string]$type
 
@@ -4267,7 +4267,7 @@ class PartnerResponseDto
     [string]$avatarColor
     [string]$email
     [string]$id
-    [bool]$inTimeline
+    [Nullable[bool]]$inTimeline
     [string]$name
     [datetime]$profileChangedAt
     [string]$profileImagePath
@@ -4397,7 +4397,7 @@ class PeopleDeleteDto
 class PeopleResponse
 {
     [bool]$enabled
-    [long]$minimumFaces
+    [Nullable[long]]$minimumFaces
     [bool]$sidebarWeb
     [string]$updateStrategy
 
@@ -4416,7 +4416,7 @@ class PeopleResponse
 
 class PeopleResponseDto
 {
-    [bool]$hasNextPage
+    [Nullable[bool]]$hasNextPage
     [long]$hidden
     [PersonResponseDto[]]$people
     [long]$total
@@ -4436,9 +4436,9 @@ class PeopleResponseDto
 
 class PeopleUpdate
 {
-    [bool]$enabled
-    [long]$minimumFaces
-    [bool]$sidebarWeb
+    [Nullable[bool]]$enabled
+    [Nullable[long]]$minimumFaces
+    [Nullable[bool]]$sidebarWeb
     [string]$updateStrategy
 
     PeopleUpdate()
@@ -4460,8 +4460,8 @@ class PeopleUpdateItem
     [string]$color
     [string]$featureFaceAssetId
     [string]$id
-    [bool]$isFavorite
-    [bool]$isHidden
+    [Nullable[bool]]$isFavorite
+    [Nullable[bool]]$isHidden
     [string]$name
     [string]$userId
 
@@ -4525,8 +4525,8 @@ class PersonCreateDto
 {
     [string]$birthDate
     [string]$color
-    [bool]$isFavorite
-    [bool]$isHidden
+    [Nullable[bool]]$isFavorite
+    [Nullable[bool]]$isHidden
     [string]$name
 
     PersonCreateDto()
@@ -4576,8 +4576,8 @@ class PersonUpdateDto
     [string]$birthDate
     [string]$color
     [string]$featureFaceAssetId
-    [bool]$isFavorite
-    [bool]$isHidden
+    [Nullable[bool]]$isFavorite
+    [Nullable[bool]]$isHidden
     [string]$name
     [string]$userId
 
@@ -4733,7 +4733,7 @@ class PluginResponseDto
 class PluginTemplateStepResponseDto
 {
     [object]$config
-    [bool]$enabled
+    [Nullable[bool]]$enabled
     [string]$method
 
     PluginTemplateStepResponseDto()
@@ -4921,7 +4921,7 @@ class PurchaseResponse
 class PurchaseUpdate
 {
     [string]$hideBuyButtonUntil
-    [bool]$showSupportBadge
+    [Nullable[bool]]$showSupportBadge
 
     PurchaseUpdate()
     {
@@ -4937,7 +4937,7 @@ class PurchaseUpdate
 class QueueCommandDto
 {
     [string]$command
-    [bool]$force
+    [Nullable[bool]]$force
 
     QueueCommandDto()
     {
@@ -4952,7 +4952,7 @@ class QueueCommandDto
 
 class QueueDeleteDto
 {
-    [bool]$failed
+    [Nullable[bool]]$failed
 
     QueueDeleteDto()
     {
@@ -5115,7 +5115,7 @@ class QueuesResponseLegacyDto
 
 class QueueUpdateDto
 {
-    [bool]$isPaused
+    [Nullable[bool]]$isPaused
 
     QueueUpdateDto()
     {
@@ -5132,14 +5132,14 @@ class RandomSearchDto
     [string[]]$albumIds
     [string]$city
     [string]$country
-    [datetime]$createdAfter
-    [datetime]$createdBefore
+    [Nullable[datetime]]$createdAfter
+    [Nullable[datetime]]$createdBefore
     [SearchFilter]$filter
-    [bool]$isEncoded
-    [bool]$isFavorite
-    [bool]$isMotion
-    [bool]$isNotInAlbum
-    [bool]$isOffline
+    [Nullable[bool]]$isEncoded
+    [Nullable[bool]]$isFavorite
+    [Nullable[bool]]$isMotion
+    [Nullable[bool]]$isNotInAlbum
+    [Nullable[bool]]$isOffline
     [string]$lensModel
     [string]$libraryId
     [string]$make
@@ -5147,21 +5147,21 @@ class RandomSearchDto
     [string]$ocr
     [string[]]$personIds
     [Nullable[int]]$rating
-    [int]$size
+    [Nullable[int]]$size
     [string]$state
     [string[]]$tagIds
-    [datetime]$takenAfter
-    [datetime]$takenBefore
-    [datetime]$trashedAfter
-    [datetime]$trashedBefore
+    [Nullable[datetime]]$takenAfter
+    [Nullable[datetime]]$takenBefore
+    [Nullable[datetime]]$trashedAfter
+    [Nullable[datetime]]$trashedBefore
     [string]$type
-    [datetime]$updatedAfter
-    [datetime]$updatedBefore
+    [Nullable[datetime]]$updatedAfter
+    [Nullable[datetime]]$updatedBefore
     [string]$visibility
-    [bool]$withDeleted
-    [bool]$withExif
-    [bool]$withPeople
-    [bool]$withStacked
+    [Nullable[bool]]$withDeleted
+    [Nullable[bool]]$withExif
+    [Nullable[bool]]$withPeople
+    [Nullable[bool]]$withStacked
 
     RandomSearchDto()
     {
@@ -5221,7 +5221,7 @@ class RatingsResponse
 
 class RatingsUpdate
 {
-    [bool]$enabled
+    [Nullable[bool]]$enabled
 
     RatingsUpdate()
     {
@@ -5249,7 +5249,7 @@ class RecentlyAddedResponse
 
 class RecentlyAddedUpdate
 {
-    [bool]$sidebarWeb
+    [Nullable[bool]]$sidebarWeb
 
     RecentlyAddedUpdate()
     {
@@ -5708,7 +5708,7 @@ class SessionCreateDto
 {
     [string]$deviceOS
     [string]$deviceType
-    [long]$duration
+    [Nullable[long]]$duration
 
     SessionCreateDto()
     {
@@ -5812,7 +5812,7 @@ class SessionUnlockDto
 
 class SessionUpdateDto
 {
-    [bool]$isPendingSyncReset
+    [Nullable[bool]]$isPendingSyncReset
 
     SessionUpdateDto()
     {
@@ -5847,13 +5847,13 @@ class SetMaintenanceModeDto
 class SharedLinkCreateDto
 {
     [string]$albumId
-    [bool]$allowDownload
-    [bool]$allowUpload
+    [Nullable[bool]]$allowDownload
+    [Nullable[bool]]$allowUpload
     [string[]]$assetIds
     [string]$description
     [Nullable[datetime]]$expiresAt
     [string]$password
-    [bool]$showMetadata
+    [Nullable[bool]]$showMetadata
     [string]$slug
     [string]$type
 
@@ -5878,12 +5878,12 @@ class SharedLinkCreateDto
 
 class SharedLinkEditDto
 {
-    [bool]$allowDownload
-    [bool]$allowUpload
+    [Nullable[bool]]$allowDownload
+    [Nullable[bool]]$allowUpload
     [string]$description
     [Nullable[datetime]]$expiresAt
     [string]$password
-    [bool]$showMetadata
+    [Nullable[bool]]$showMetadata
     [string]$slug
 
     SharedLinkEditDto()
@@ -5979,8 +5979,8 @@ class SharedLinksResponse
 
 class SharedLinksUpdate
 {
-    [bool]$enabled
-    [bool]$sidebarWeb
+    [Nullable[bool]]$enabled
+    [Nullable[bool]]$sidebarWeb
 
     SharedLinksUpdate()
     {
@@ -6016,39 +6016,39 @@ class SmartSearchDto
     [string[]]$albumIds
     [string]$city
     [string]$country
-    [datetime]$createdAfter
-    [datetime]$createdBefore
+    [Nullable[datetime]]$createdAfter
+    [Nullable[datetime]]$createdBefore
     [string]$cursor
     [SearchFilter]$filter
-    [bool]$isEncoded
-    [bool]$isFavorite
-    [bool]$isMotion
-    [bool]$isNotInAlbum
-    [bool]$isOffline
+    [Nullable[bool]]$isEncoded
+    [Nullable[bool]]$isFavorite
+    [Nullable[bool]]$isMotion
+    [Nullable[bool]]$isNotInAlbum
+    [Nullable[bool]]$isOffline
     [string]$language
     [string]$lensModel
     [string]$libraryId
     [string]$make
     [string]$model
     [string]$ocr
-    [long]$page
+    [Nullable[long]]$page
     [string[]]$personIds
     [string]$query
     [string]$queryAssetId
     [Nullable[int]]$rating
-    [int]$size
+    [Nullable[int]]$size
     [string]$state
     [string[]]$tagIds
-    [datetime]$takenAfter
-    [datetime]$takenBefore
-    [datetime]$trashedAfter
-    [datetime]$trashedBefore
+    [Nullable[datetime]]$takenAfter
+    [Nullable[datetime]]$takenBefore
+    [Nullable[datetime]]$trashedAfter
+    [Nullable[datetime]]$trashedBefore
     [string]$type
-    [datetime]$updatedAfter
-    [datetime]$updatedBefore
+    [Nullable[datetime]]$updatedAfter
+    [Nullable[datetime]]$updatedBefore
     [string]$visibility
-    [bool]$withDeleted
-    [bool]$withExif
+    [Nullable[bool]]$withDeleted
+    [Nullable[bool]]$withExif
 
     SmartSearchDto()
     {
@@ -6151,15 +6151,15 @@ class StatisticsSearchDto
     [string[]]$albumIds
     [string]$city
     [string]$country
-    [datetime]$createdAfter
-    [datetime]$createdBefore
+    [Nullable[datetime]]$createdAfter
+    [Nullable[datetime]]$createdBefore
     [string]$description
     [SearchFilter]$filter
-    [bool]$isEncoded
-    [bool]$isFavorite
-    [bool]$isMotion
-    [bool]$isNotInAlbum
-    [bool]$isOffline
+    [Nullable[bool]]$isEncoded
+    [Nullable[bool]]$isFavorite
+    [Nullable[bool]]$isMotion
+    [Nullable[bool]]$isNotInAlbum
+    [Nullable[bool]]$isOffline
     [string]$lensModel
     [string]$libraryId
     [string]$make
@@ -6169,13 +6169,13 @@ class StatisticsSearchDto
     [Nullable[int]]$rating
     [string]$state
     [string[]]$tagIds
-    [datetime]$takenAfter
-    [datetime]$takenBefore
-    [datetime]$trashedAfter
-    [datetime]$trashedBefore
+    [Nullable[datetime]]$takenAfter
+    [Nullable[datetime]]$takenBefore
+    [Nullable[datetime]]$trashedAfter
+    [Nullable[datetime]]$trashedBefore
     [string]$type
-    [datetime]$updatedAfter
-    [datetime]$updatedBefore
+    [Nullable[datetime]]$updatedAfter
+    [Nullable[datetime]]$updatedBefore
     [string]$visibility
 
     StatisticsSearchDto()
@@ -7332,7 +7332,7 @@ class SyncStackV1
 
 class SyncStreamDto
 {
-    [bool]$reset
+    [Nullable[bool]]$reset
     [string[]]$types
 
     SyncStreamDto()
@@ -7549,8 +7549,8 @@ class TagsResponse
 
 class TagsUpdate
 {
-    [bool]$enabled
-    [bool]$sidebarWeb
+    [Nullable[bool]]$enabled
+    [Nullable[bool]]$sidebarWeb
 
     TagsUpdate()
     {
@@ -7722,8 +7722,8 @@ class UpdateAlbumDto
     [string]$albumName
     [string]$albumThumbnailAssetId
     [string]$description
-    [bool]$isActivityEnabled
-    [bool]$isPinned
+    [Nullable[bool]]$isActivityEnabled
+    [Nullable[bool]]$isPinned
     [string]$order
 
     UpdateAlbumDto()
@@ -7759,10 +7759,10 @@ class UpdateAssetDto
 {
     [string]$dateTimeOriginal
     [string]$description
-    [bool]$isFavorite
-    [double]$latitude
+    [Nullable[bool]]$isFavorite
+    [Nullable[double]]$latitude
     [string]$livePhotoVideoId
-    [double]$longitude
+    [Nullable[double]]$longitude
     [Nullable[int]]$rating
     [string]$visibility
 
@@ -7806,7 +7806,7 @@ class UploadAssetData
     [datetime]${file-created-at}
     [datetime]${file-modified-at}
     [string]${i-cloud-id}
-    [bool]${is-favorite}
+    [Nullable[bool]]${is-favorite}
     [string]${live-photo-video-id}
     [string]${original-file-name}
     [string]$visibility
@@ -7831,13 +7831,13 @@ class UserAdminCreateDto
 {
     [string]$avatarColor
     [string]$email
-    [bool]$isAdmin
+    [Nullable[bool]]$isAdmin
     [string]$name
-    [bool]$notify
+    [Nullable[bool]]$notify
     [string]$password
     [string]$pinCode
     [Nullable[long]]$quotaSizeInBytes
-    [bool]$shouldChangePassword
+    [Nullable[bool]]$shouldChangePassword
     [string]$storageLabel
 
     UserAdminCreateDto()
@@ -7861,7 +7861,7 @@ class UserAdminCreateDto
 
 class UserAdminDeleteDto
 {
-    [bool]$force
+    [Nullable[bool]]$force
 
     UserAdminDeleteDto()
     {
@@ -7948,12 +7948,12 @@ class UserAdminUpdateDto
 {
     [string]$avatarColor
     [string]$email
-    [bool]$isAdmin
+    [Nullable[bool]]$isAdmin
     [string]$name
     [string]$password
     [string]$pinCode
     [Nullable[long]]$quotaSizeInBytes
-    [bool]$shouldChangePassword
+    [Nullable[bool]]$shouldChangePassword
     [string]$storageLabel
 
     UserAdminUpdateDto()
@@ -8501,12 +8501,12 @@ class ValidateLibraryResponseDto
 class ValidationIssueDto
 {
     [string]$code
-    [bool]$exact
+    [Nullable[bool]]$exact
     [string]$format
-    [bool]$inclusive
-    [double]$maximum
+    [Nullable[bool]]$inclusive
+    [Nullable[double]]$maximum
     [string]$message
-    [double]$minimum
+    [Nullable[double]]$minimum
     [string[]]$path
 
     ValidationIssueDto()
@@ -8561,7 +8561,7 @@ class VersionCheckStateResponseDto
 class WorkflowStepDto
 {
     [object]$config
-    [bool]$enabled
+    [Nullable[bool]]$enabled
     [string]$method
 
     WorkflowStepDto()
@@ -8579,8 +8579,8 @@ class WorkflowStepDto
 class WorkflowCreateDto
 {
     [string]$description
-    [bool]$enabled
-    [bool]$logging
+    [Nullable[bool]]$enabled
+    [Nullable[bool]]$logging
     [string]$name
     [WorkflowStepDto[]]$steps
     [string]$trigger
@@ -8665,7 +8665,7 @@ class WorkflowResponseDto
 class WorkflowShareStepDto
 {
     [object]$config
-    [bool]$enabled
+    [Nullable[bool]]$enabled
     [string]$method
 
     WorkflowShareStepDto()
@@ -8719,8 +8719,8 @@ class WorkflowTriggerResponseDto
 class WorkflowUpdateDto
 {
     [string]$description
-    [bool]$enabled
-    [bool]$logging
+    [Nullable[bool]]$enabled
+    [Nullable[bool]]$logging
     [string]$name
     [WorkflowStepDto[]]$steps
     [string]$trigger

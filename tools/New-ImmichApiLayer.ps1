@@ -6,6 +6,8 @@
     Writes one private function per operation to source/private/api (Invoke-ImmichApi<OperationId>) and
     every object schema to source/classes/dto/ImmichDto.class.ps1. The DTO classes live in a single file
     because ModuleBuilder orders class files by path, which would break dependency order across files.
+    Optional or nullable scalar value-type DTO properties use Nullable[T] to represent absent values
+    without fabricating false, zero or DateTime.MinValue. This does not change the wire schema.
 
     Generated files carry a marker line. Only files with the marker are updated or removed, so
     hand-written files are never touched. Only files whose content changed are written.
@@ -934,7 +936,7 @@ function Get-ClassEmissionOrder
 
 # Property type. Class references are typed only once the target class is already emitted (Done);
 # cyclic references fall back to [object] to keep the file loadable.
-function Get-DtoPropertyType($Property, [string]$Context, [hashtable]$Done)
+function Get-DtoPropertyType($Property, [string]$Context, [hashtable]$Done, [bool]$Optional = $false)
 {
     $Property = Get-NormalizedSchema $Property $Context
     if (Test-Property $Property '$ref')
@@ -958,7 +960,7 @@ function Get-DtoPropertyType($Property, [string]$Context, [hashtable]$Done)
             $Target = Get-NormalizedSchema $Target $Context
             $Target | Add-Member -NotePropertyName nullable -NotePropertyValue $true -Force
         }
-        return Get-DtoPropertyType $Target $Context $Done
+        return Get-DtoPropertyType $Target $Context $Done $Optional
     }
     if ((Test-Property $Property 'anyOf') -or (Test-Property $Property 'oneOf'))
     {
@@ -1014,7 +1016,7 @@ function Get-DtoPropertyType($Property, [string]$Context, [hashtable]$Done)
     {
         $Kind = 'raw'
     }
-    if ($Property.nullable -and $Scalar.Type -in @('int', 'long', 'double', 'bool', 'datetime'))
+    if (($Property.nullable -or $Optional) -and $Scalar.Type -in @('int', 'long', 'double', 'bool', 'datetime'))
     {
         $Scalar.Type = "Nullable[$($Scalar.Type)]"
     }
@@ -1043,7 +1045,7 @@ function New-ClassText([string]$Name, $Schema, [hashtable]$Done)
         }
         $Seen[$PropertyName] = $true
 
-        $Type = Get-DtoPropertyType $Property.Value $Context $Done
+        $Type = Get-DtoPropertyType $Property.Value $Context $Done ($Schema.required -cnotcontains $Property.Name)
         $TypeName = $Type.Type
         if ($Type.Array)
         {
@@ -1162,7 +1164,7 @@ function New-DtoTests([string]$Name, $Schema, [hashtable]$Done)
     $Properties = New-Object System.Collections.Generic.List[object]
     foreach ($Property in $Schema.properties.PSObject.Properties)
     {
-        $Type = Get-DtoPropertyType $Property.Value $Context $Done
+        $Type = Get-DtoPropertyType $Property.Value $Context $Done ($Schema.required -cnotcontains $Property.Name)
         $Properties.Add([pscustomobject]@{ Name = $Property.Name; Type = $Type.Type; Array = $Type.Array; Kind = $Type.Kind })
     }
 
