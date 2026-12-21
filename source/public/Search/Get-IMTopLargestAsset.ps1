@@ -1,4 +1,4 @@
-﻿function Get-IMTopLargestAsset
+function Get-IMTopLargestAsset
 {
     <#
     .SYNOPSIS
@@ -25,7 +25,8 @@
 
         Gets the largest assets and sorts them by actual file size, showing the top 10.
     .NOTES
-        This cmdlet excludes hidden assets and files without a positive file size, like the legacy large-assets search.
+        This cmdlet searches timeline and archived assets with a positive file size.
+        Hidden and locked assets are excluded, so vault elevation is not required.
         For more advanced filtering by date, location, type, etc., use the full search functionality available in other cmdlets.
         The results include full asset metadata including exifInfo.fileSizeInByte for precise size information.
     #>
@@ -47,7 +48,7 @@
         withExif = $true
         filter = @{
             fileSizeInBytes = @{ gt = 0 }
-            visibility = @{ ne = 'hidden' }
+            visibility = @{ in = @('timeline', 'archive') }
         }
         orderBy = @{ field = 'fileSizeInBytes'; direction = 'desc' }
     }

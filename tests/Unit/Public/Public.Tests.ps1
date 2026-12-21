@@ -9539,13 +9539,14 @@ InModuleScope $ProjectName {
         }
 
         Context 'Request mapping' {
-            It 'Should send the default Size of 100 when not explicitly provided' {
+            It 'Should request the largest timeline and archived assets without vault elevation' {
                 Get-IMTopLargestAsset
 
                 Should -Invoke Invoke-ImmichApiSearchAssets -ModuleName PSImmich -Times 1 -Exactly -ParameterFilter {
                     $Body.size -eq 100 -and $Body.withExif -eq $true -and
                     $Body.orderBy.field -eq 'fileSizeInBytes' -and $Body.orderBy.direction -eq 'desc' -and
-                    $Body.filter.fileSizeInBytes.gt -eq 0 -and $Body.filter.visibility.ne -eq 'hidden'
+                    $Body.filter.fileSizeInBytes.gt -eq 0 -and $Body.filter.visibility.Count -eq 1 -and
+                    ($Body.filter.visibility.in -join ',') -ceq 'timeline,archive'
                 }
             }
 
