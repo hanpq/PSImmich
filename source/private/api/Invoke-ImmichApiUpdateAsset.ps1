@@ -12,7 +12,7 @@ function Invoke-ImmichApiUpdateAsset
 
     $RelativePath = '/assets/' + [uri]::EscapeDataString($Id)
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

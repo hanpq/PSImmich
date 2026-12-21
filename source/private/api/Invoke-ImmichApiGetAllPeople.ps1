@@ -9,7 +9,7 @@ function Invoke-ImmichApiGetAllPeople
         [bool]$IsFavorite,
         [bool]$IsHidden,
         [string]$Name,
-        [int]$Page,
+        [long]$Page,
         [string]$SharedById,
         [string]$SharedWithId,
         [int]$Size,

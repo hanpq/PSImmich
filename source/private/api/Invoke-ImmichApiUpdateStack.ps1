@@ -12,7 +12,7 @@ function Invoke-ImmichApiUpdateStack
 
     $RelativePath = '/stacks/' + [uri]::EscapeDataString($Id)
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

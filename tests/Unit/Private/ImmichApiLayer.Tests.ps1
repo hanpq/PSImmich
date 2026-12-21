@@ -21,6 +21,94 @@ BeforeDiscovery {
     Import-Module $ProjectName -Force
 }
 
+Describe 'OpenAPI nullable schema generation' -Tag 'Unit', 'ImmichApiLayer' {
+    BeforeAll {
+        $Generator = Join-Path $PSScriptRoot '..\..\..\tools\New-ImmichApiLayer.ps1'
+    }
+    BeforeEach {
+        $Fixture = Join-Path $TestDrive ([guid]::NewGuid().ToString())
+        $FixtureSource = Join-Path $Fixture 'source'
+        New-Item -ItemType Directory -Force -Path $FixtureSource, (Join-Path $Fixture 'tests\Unit\Private') | Out-Null
+        $FixtureSpec = Join-Path $Fixture 'spec.json'
+        $Schema = @{
+            paths = @{}
+            components = @{
+                schemas = @{
+                    NullableFixtureChild = @{ type = 'object'; properties = @{ label = @{ type = 'string' } } }
+                    NullableFixtureFlag = @{ type = @('boolean', 'null') }
+                    NullableFixture = @{
+                        type = 'object'
+                        properties = @{
+                            flag = @{ type = @('null', 'boolean') }
+                            count = @{ type = @('integer', 'null') }
+                            large = @{ type = @('integer', 'null'); format = 'int64' }
+                            ratio = @{ type = @('number', 'null') }
+                            date = @{ type = @('string', 'null'); format = 'date-time' }
+                            values = @{ type = @('array', 'null'); items = @{ type = @('integer', 'null') } }
+                            tuples = @{ type = 'array'; items = @{ type = @('array', 'null'); items = @{ type = 'string' } } }
+                            anyChild = @{ anyOf = @(@{ '$ref' = '#/components/schemas/NullableFixtureChild' }, @{ type = 'null' }) }
+                            oneChild = @{ oneOf = @(@{ type = 'null' }, @{ '$ref' = '#/components/schemas/NullableFixtureChild' }) }
+                            referencedFlag = @{ '$ref' = '#/components/schemas/NullableFixtureFlag' }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    It 'preserves scalar nulls, false and zero, nullable arrays and nullable reference unions' {
+        $Schema | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $FixtureSpec
+        & $Generator -SpecPath $FixtureSpec -SourcePath $FixtureSource
+        $Classes = Get-Content -LiteralPath (Join-Path $FixtureSource 'classes\dto\ImmichDto.class.ps1') -Raw
+        $Exercise = @'
+$Empty = [NullableFixture]::new([pscustomobject]@{
+    flag = $null; count = $null; large = $null; ratio = $null; date = $null; values = $null
+    anyChild = $null; oneChild = $null; referencedFlag = $null; tuples = $null
+})
+$Filled = [NullableFixture]::new([pscustomobject]@{
+    flag = $false; count = 0; large = 4294967296; ratio = 0.0; date = '2024-01-02T03:04:05Z'
+    values = @(1, $null, 0); anyChild = @{ label = 'any' }; oneChild = @{ label = 'one' }; referencedFlag = $false
+    tuples = @(@('stack', '2'), $null, @('other', '3'))
+})
+@{ Empty = $Empty; Filled = $Filled }
+'@
+        $Result = & ([scriptblock]::Create($Classes + [Environment]::NewLine + $Exercise))
+        foreach ($Property in 'flag', 'count', 'large', 'ratio', 'date', 'values', 'tuples', 'anyChild', 'oneChild', 'referencedFlag')
+        {
+            $Result.Empty.$Property | Should -BeNullOrEmpty -Because "$Property is nullable"
+        }
+        $Result.Filled.flag | Should -BeFalse
+        $Result.Filled.count | Should -Be 0
+        $Result.Filled.large | Should -Be 4294967296
+        $Result.Filled.ratio | Should -Be 0
+        $Result.Filled.date | Should -BeOfType ([datetime])
+        $Result.Filled.values.Count | Should -Be 3
+        $Result.Filled.values[1] | Should -BeNullOrEmpty
+        $Result.Filled.values[2] | Should -Be 0
+        $Result.Filled.tuples.Count | Should -Be 3
+        $Result.Filled.tuples[0].Count | Should -Be 2
+        $Result.Filled.tuples[0][0] | Should -Be 'stack'
+        $Result.Filled.tuples[1] | Should -BeNullOrEmpty
+        $Result.Filled.tuples[2][1] | Should -Be '3'
+        $Result.Filled.anyChild.GetType().Name | Should -Be 'NullableFixtureChild'
+        $Result.Filled.oneChild.GetType().Name | Should -Be 'NullableFixtureChild'
+        $Result.Filled.oneChild.label | Should -Be 'one'
+        $Result.Filled.referencedFlag | Should -BeFalse
+    }
+
+    It 'rejects unsupported mixed unions instead of dropping a field' -TestCases @(
+        @{ Unsupported = @{ type = @('string', 'integer', 'null') } }
+        @{ Unsupported = @{ anyOf = @(@{ type = 'integer' }, @{ type = 'string' }) } }
+        @{ Unsupported = @{ oneOf = @(@{ type = 'null' }, @{ type = 'integer' }, @{ type = 'boolean' }) } }
+    ) {
+        param($Unsupported)
+        $Schema.components.schemas.NullableFixture.properties.flag = $Unsupported
+        $Schema | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $FixtureSpec
+        { & $Generator -SpecPath $FixtureSpec -SourcePath $FixtureSource } | Should -Throw '*union*'
+        Test-Path -LiteralPath (Join-Path $FixtureSource 'classes\dto\ImmichDto.class.ps1') | Should -BeFalse
+    }
+}
+
 InModuleScope $ProjectName {
     BeforeDiscovery {
         $RootItem = Get-Item $PSScriptRoot
@@ -92,7 +180,105 @@ InModuleScope $ProjectName {
             }
         }
 
+        Context 'When calling resumable upload routes' {
+            BeforeAll {
+                Mock -CommandName InvokeImmichRestMethod -MockWith { }
+            }
+            It 'forwards OPTIONS without authentication' {
+                Invoke-ImmichApiGetUploadOptions
+                Should -Invoke InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                    $Method -eq 'Options' -and $RelativePath -eq '/uploads' -and $NoAuth
+                }
+            }
+            It 'forwards binary bytes and structured upload headers without string conversion' {
+                Invoke-ImmichApiStartUpload -ReprDigest 'sha=:abc=:' -XImmichAssetData 'original-file-name="photo.jpg"' `
+                    -UploadComplete '?0' -UploadLength 4294967296 -RawBody ([byte[]]@(0, 128, 255))
+                Should -Invoke InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                    $Method -eq 'Post' -and $RelativePath -eq '/uploads' -and
+                    $ContentType -eq 'application/octet-stream' -and $RawBody -is [byte[]] -and
+                    ($RawBody -join ',') -eq '0,128,255' -and $Headers['upload-complete'] -eq '?0' -and
+                    $Headers['upload-length'] -ceq '4294967296' -and $Headers['repr-digest'] -eq 'sha=:abc=:'
+                }
+            }
+            It 'preserves a zero offset and explicit empty binary PATCH body' {
+                Invoke-ImmichApiResumeUpload -Id 'upload/id' -UploadComplete '?1' -UploadOffset 0 -RawBody ([byte[]]@())
+                Should -Invoke InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                    $Method -eq 'Patch' -and $RelativePath -eq '/uploads/upload%2Fid' -and
+                    $ContentType -eq 'application/partial-upload' -and $Headers['upload-offset'] -ceq '0' -and
+                    $RawBody -is [byte[]] -and $RawBody.Length -eq 0
+                }
+            }
+            It 'supports upload offsets larger than Int32' {
+                Invoke-ImmichApiResumeUpload -Id 'upload' -UploadComplete '?0' -UploadOffset 4294967296
+                Should -Invoke InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                    $Headers['upload-offset'] -ceq '4294967296'
+                }
+            }
+            It 'does not forward an omitted optional upload body' {
+                Invoke-ImmichApiStartUpload -ReprDigest 'sha=:abc=:' -XImmichAssetData 'original-file-name="photo.jpg"'
+                Should -Invoke InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                    $null -eq $RawBody
+                }
+            }
+            It 'forwards the binary XML sidecar using PUT and its declared media type' {
+                Invoke-ImmichApiUploadSidecar -Id 'upload' -RawBody ([byte[]]@(60, 120, 47, 62))
+                Should -Invoke InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                    $Method -eq 'Put' -and $RelativePath -eq '/uploads/upload/sidecar' -and
+                    $ContentType -eq 'application/xml' -and $RawBody -is [byte[]]
+                }
+            }
+            It 'allows an explicitly empty required binary sidecar body' {
+                Invoke-ImmichApiUploadSidecar -Id 'upload' -RawBody ([byte[]]@())
+                Should -Invoke InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                    $ContentType -eq 'application/xml' -and $RawBody -is [byte[]] -and $RawBody.Length -eq 0
+                }
+            }
+        }
+
         Context 'When constructing a generated DTO from a response object' {
+            It 'maps bounded OpenAPI integers larger than Int32 without an int64 format' {
+                [TagBulkAssetsResponseDto]::new([pscustomobject]@{ count = 4294967296 }).count | Should -Be 4294967296
+            }
+            It 'preserves nullable nested stack tuples without flattening their array structure' {
+                $Dto = [TimeBucketAssetResponseDto]::new([pscustomobject]@{
+                        stack = @(@('first', '2'), $null, @('second', '3'))
+                    })
+                $Dto.stack.Count | Should -Be 3
+                $Dto.stack[0].Count | Should -Be 2
+                $Dto.stack[0][0] | Should -Be 'first'
+                $Dto.stack[1] | Should -BeNullOrEmpty
+                $Dto.stack[2][1] | Should -Be '3'
+            }
+            It 'preserves nullable numeric and date values without converting null to zero or DateTime.MinValue' {
+                $Dto = [ExifResponseDto]::new([pscustomobject]@{
+                        rating = $null; latitude = $null; fileSizeInByte = $null; dateTimeOriginal = $null
+                    })
+                $Dto.rating | Should -BeNullOrEmpty
+                $Dto.latitude | Should -BeNullOrEmpty
+                $Dto.fileSizeInByte | Should -BeNullOrEmpty
+                $Dto.dateTimeOriginal | Should -BeNullOrEmpty
+                $Values = [ExifResponseDto]::new([pscustomobject]@{
+                        rating = 0; latitude = 0.0; fileSizeInByte = 4294967296; dateTimeOriginal = '2024-01-02T03:04:05Z'
+                    })
+                $Values.rating | Should -Be 0
+                $Values.latitude | Should -Be 0
+                $Values.fileSizeInByte | Should -Be 4294967296
+                $Values.dateTimeOriginal | Should -BeOfType ([datetime])
+            }
+            It 'maps nullable anyOf references to their generated class while preserving null' {
+                [AssetResponseDto]::new([pscustomobject]@{ stack = $null }).stack | Should -BeNullOrEmpty
+                $Dto = [AssetResponseDto]::new([pscustomobject]@{ stack = [pscustomobject]@{ id = 'stack'; assetCount = 2 } })
+                $Dto.stack | Should -BeOfType ([AssetStackResponseDto])
+                $Dto.stack.id | Should -Be 'stack'
+            }
+            It 'preserves hyphenated upload metadata wire names' {
+                $Dto = [UploadAssetData]::new([pscustomobject]@{
+                        'original-file-name' = 'photo.jpg'; 'is-favorite' = $true; 'file-created-at' = '2024-01-02T03:04:05Z'
+                    })
+                $Dto.'original-file-name' | Should -Be 'photo.jpg'
+                $Dto.'is-favorite' | Should -BeTrue
+                $Dto.'file-created-at' | Should -BeOfType ([datetime])
+            }
             It 'Should map properties and convert date values' {
                 $Dto = [UserResponseDto]::new([pscustomobject]@{ id = 'u1'; name = 'Test'; profileChangedAt = '2024-01-02T03:04:05Z' })
                 $Dto.id | Should -Be 'u1'
@@ -122,6 +308,26 @@ InModuleScope $ProjectName {
             Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
                 $Uri -match 'status\[\]=active&status\[\]=failed$'
             }
+        }
+        It 'forwards raw upload bytes unchanged to Invoke-RestMethod' {
+            InvokeImmichRestMethod -Method patch -ImmichSession $Session -RelativePath '/auth/login' `
+                -ContentType 'application/partial-upload' -RawBody ([byte[]]@(0, 128, 255))
+            Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                $Method -eq 'patch' -and $ContentType -eq 'application/partial-upload' -and
+                $Body -is [byte[]] -and ($Body -join ',') -eq '0,128,255'
+            }
+        }
+        It 'forwards an explicitly empty byte array rather than omitting the request body' {
+            InvokeImmichRestMethod -Method post -ImmichSession $Session -RelativePath '/auth/login' `
+                -ContentType 'application/octet-stream' -RawBody ([byte[]]@())
+            Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                $Body -is [byte[]] -and $Body.Length -eq 0
+            }
+        }
+        It 'rejects unencoded objects as a raw request body' {
+            { InvokeImmichRestMethod -Method post -ImmichSession $Session -RelativePath '/auth/login' -RawBody @{ key = 'value' } } |
+                Should -Throw '*serialized text or a byte array*'
+            Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }
         It 'Should send a single array query value with a bracketed key' {
             InvokeImmichRestMethod -Method get -ImmichSession:$Session -RelativePath '/auth/login' -QueryParameters:@{ status = @('waiting') }
@@ -200,6 +406,12 @@ InModuleScope $ProjectName {
             }
             Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
                 $Uri -eq 'https://immich.domain.com/api/auth/login?value=1.5'
+            }
+        }
+        It 'serializes generated Int64 query values without truncation' {
+            InvokeImmichRestMethod -Method get -ImmichSession $Session -RelativePath '/auth/login' -QueryParameters @{ minFileSize = [long]4294967296 }
+            Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                $Uri -eq 'https://immich.domain.com/api/auth/login?minFileSize=4294967296'
             }
         }
         It 'Should write a POST octet-stream response to the output path' {

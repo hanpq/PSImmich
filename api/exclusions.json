@@ -7,7 +7,7 @@
         },
         {
             "Path": "/sessions/{id}",
-            "Method": "PUT",
+            "Method": "PATCH",
             "Reason": "Not relevant for PowerShell module"
         },
         {
@@ -127,7 +127,7 @@
         },
         {
             "Path": "/people/{id}",
-            "Method": "PUT",
+            "Method": "PATCH",
             "Reason": "Single item version of batch API"
         },
         {
@@ -162,7 +162,7 @@
         },
         {
             "Path": "/users/me",
-            "Method": "PUT",
+            "Method": "PATCH",
             "Reason": "User-specific endpoint - admin-focused module excludes /me endpoints"
         },
         {
@@ -197,7 +197,7 @@
         },
         {
             "Path": "/users/me/preferences",
-            "Method": "PUT",
+            "Method": "PATCH",
             "Reason": "User-specific endpoint - admin-focused module excludes /me endpoints"
         },
         {
@@ -214,6 +214,11 @@
             "Path": "/admin/maintenance/login",
             "Method": "POST",
             "Reason": "Admin maintenance - not for interactive use"
+        },
+        {
+            "Path": "/admin/maintenance",
+            "Method": "POST",
+            "Reason": "Maintainer retained deferred maintenance lifecycle scope for 4.0.0, including rollback; public start/stop commands remain disabled pending a dedicated safety investigation"
         },
         {
             "Path": "/sync/ack",
@@ -504,6 +509,51 @@
             "Path": "/users/{id}",
             "Method": "GET",
             "Reason": "Single-user admin lookup; Get-IMUser (list) returns the same user data. Revisit if a direct lookup is needed for non-admin users"
+        },
+        {
+            "Path": "/admin/notifications/templates/{name}/preview",
+            "Method": "POST",
+            "Reason": "Successor to the excluded web email-template preview; maintainer retained this exclusion for 4.0.0"
+        },
+        {
+            "Path": "/auth/code",
+            "Method": "POST",
+            "Reason": "Interactive app-code login; maintainer excluded this flow for 4.0.0"
+        },
+        {
+            "Path": "/auth/exchange",
+            "Method": "POST",
+            "Reason": "Interactive app-code login; maintainer excluded this flow for 4.0.0"
+        },
+        {
+            "Path": "/uploads",
+            "Method": "OPTIONS",
+            "Reason": "Resumable upload protocol excluded by maintainer for 4.0.0; Import-IMAsset retains multipart uploads"
+        },
+        {
+            "Path": "/uploads",
+            "Method": "POST",
+            "Reason": "Resumable upload protocol excluded by maintainer for 4.0.0; Import-IMAsset retains multipart uploads"
+        },
+        {
+            "Path": "/uploads/{id}",
+            "Method": "DELETE",
+            "Reason": "Resumable upload protocol excluded by maintainer for 4.0.0; Import-IMAsset retains multipart uploads"
+        },
+        {
+            "Path": "/uploads/{id}",
+            "Method": "GET",
+            "Reason": "Resumable upload protocol excluded by maintainer for 4.0.0; Import-IMAsset retains multipart uploads"
+        },
+        {
+            "Path": "/uploads/{id}",
+            "Method": "PATCH",
+            "Reason": "Resumable upload protocol excluded by maintainer for 4.0.0; Import-IMAsset retains multipart uploads"
+        },
+        {
+            "Path": "/uploads/{id}/sidecar",
+            "Method": "PUT",
+            "Reason": "Resumable upload protocol excluded by maintainer for 4.0.0; Import-IMAsset retains multipart uploads"
         }
     ]
 }

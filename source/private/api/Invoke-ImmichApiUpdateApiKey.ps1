@@ -12,7 +12,7 @@ function Invoke-ImmichApiUpdateApiKey
 
     $RelativePath = '/api-keys/' + [uri]::EscapeDataString($Id)
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

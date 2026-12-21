@@ -7,7 +7,7 @@ function Invoke-ImmichApiViewAsset
         [bool]$Edited,
         [Parameter(Mandatory)][string]$Id,
         [string]$Key,
-        [ValidateSet('original', 'fullsize', 'preview', 'thumbnail')][string]$Size,
+        [ValidateSet('fullsize', 'preview', 'thumbnail')][string]$Size,
         [string]$Slug,
         [System.IO.FileInfo]$OutFilePath,
         [ImmichSession]$ImmichSession = $null

@@ -42,4 +42,24 @@ Describe 'Immich API reachability coverage' -Tag 'ApiCoverage' {
         ($Report | Where-Object Path -eq '/unreachable').Status | Should -Be 'Unreachable'
         ($Report | Where-Object Path -eq '/excluded').Status | Should -Be 'Excluded'
     }
+
+    It 'counts every OpenAPI HTTP method without counting path item metadata' {
+        $Paths = [ordered]@{}
+        foreach ($Method in 'get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace')
+        {
+            $Paths[$Method] = @{ operationId = $Method + 'Fixture' }
+        }
+        $Paths['summary'] = 'Not an operation'
+        $Paths['parameters'] = @()
+        @{ paths = @{ '/methods' = $Paths } } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $SpecPath
+        $Report = @(& $CoverageScript -SpecPath $SpecPath -ExclusionsPath $ExclusionsPath -SourcePath $Source -TestPath $Tests -PassThru)
+        $Report.Count | Should -Be 8
+        @($Report.Method | Sort-Object) -join ',' | Should -Be 'DELETE,GET,HEAD,OPTIONS,PATCH,POST,PUT,TRACE'
+    }
+
+    It 'reconciles all target operations including upload OPTIONS with the default specification' {
+        $Report = @(& $CoverageScript -PassThru)
+        $Report.Count | Should -Be 302
+        ($Report | Where-Object { $_.Method -eq 'OPTIONS' -and $_.Path -eq '/uploads' }).OperationId | Should -Be 'getUploadOptions'
+    }
 }

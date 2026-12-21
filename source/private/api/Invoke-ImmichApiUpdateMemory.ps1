@@ -12,7 +12,7 @@ function Invoke-ImmichApiUpdateMemory
 
     $RelativePath = '/memories/' + [uri]::EscapeDataString($Id)
     $Request = @{
-        Method        = 'Put'
+        Method        = 'Patch'
         RelativePath  = $RelativePath
         ImmichSession = $ImmichSession
     }

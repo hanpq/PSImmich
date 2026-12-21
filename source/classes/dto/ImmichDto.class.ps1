@@ -119,7 +119,31 @@ class AddUsersDto
 
     AddUsersDto([object]$Source)
     {
-        if ($null -ne $Source.albumUsers) { $this.albumUsers = @($Source.albumUsers | ForEach-Object { [AlbumUserAddDto]::new($_) }) }
+        if ($null -ne $Source.albumUsers) { $this.albumUsers = @($Source.albumUsers | ForEach-Object { if ($null -eq $_) { $null } else { [AlbumUserAddDto]::new($_) } }) }
+    }
+}
+
+class AdminConfigAppriseDto
+{
+    [string]$configId
+    [bool]$enabled
+    [string]$password
+    [int]$timeout
+    [string]$url
+    [string]$username
+
+    AdminConfigAppriseDto()
+    {
+    }
+
+    AdminConfigAppriseDto([object]$Source)
+    {
+        if ($null -ne $Source.configId) { $this.configId = $Source.configId }
+        if ($null -ne $Source.enabled) { $this.enabled = $Source.enabled }
+        if ($null -ne $Source.password) { $this.password = $Source.password }
+        if ($null -ne $Source.timeout) { $this.timeout = $Source.timeout }
+        if ($null -ne $Source.url) { $this.url = $Source.url }
+        if ($null -ne $Source.username) { $this.username = $Source.username }
     }
 }
 
@@ -143,7 +167,6 @@ class AdminConfigDatabaseBackupDto
 
 class AdminConfigBackupsDto
 {
-    [bool]$beta
     [AdminConfigDatabaseBackupDto]$database
 
     AdminConfigBackupsDto()
@@ -152,7 +175,6 @@ class AdminConfigBackupsDto
 
     AdminConfigBackupsDto([object]$Source)
     {
-        if ($null -ne $Source.beta) { $this.beta = $Source.beta }
         if ($null -ne $Source.database) { $this.database = [AdminConfigDatabaseBackupDto]::new($Source.database) }
     }
 }
@@ -249,6 +271,7 @@ class AdminConfigFFmpegDto
 
 class AdminConfigGeneratedFullsizeImageDto
 {
+    [string]$effort
     [bool]$enabled
     [string]$format
     [bool]$progressive
@@ -260,6 +283,7 @@ class AdminConfigGeneratedFullsizeImageDto
 
     AdminConfigGeneratedFullsizeImageDto([object]$Source)
     {
+        if ($null -ne $Source.effort) { $this.effort = $Source.effort }
         if ($null -ne $Source.enabled) { $this.enabled = $Source.enabled }
         if ($null -ne $Source.format) { $this.format = $Source.format }
         if ($null -ne $Source.progressive) { $this.progressive = $Source.progressive }
@@ -269,6 +293,7 @@ class AdminConfigGeneratedFullsizeImageDto
 
 class AdminConfigGeneratedImageDto
 {
+    [string]$effort
     [string]$format
     [bool]$progressive
     [int]$quality
@@ -280,6 +305,7 @@ class AdminConfigGeneratedImageDto
 
     AdminConfigGeneratedImageDto([object]$Source)
     {
+        if ($null -ne $Source.effort) { $this.effort = $Source.effort }
         if ($null -ne $Source.format) { $this.format = $Source.format }
         if ($null -ne $Source.progressive) { $this.progressive = $Source.progressive }
         if ($null -ne $Source.quality) { $this.quality = $Source.quality }
@@ -653,6 +679,7 @@ class AdminConfigNightlyTasksDto
     [bool]$databaseCleanup
     [bool]$generateMemories
     [bool]$missingThumbnails
+    [bool]$removeStaleUploads
     [string]$startTime
     [bool]$syncQuotaUsage
 
@@ -666,6 +693,7 @@ class AdminConfigNightlyTasksDto
         if ($null -ne $Source.databaseCleanup) { $this.databaseCleanup = $Source.databaseCleanup }
         if ($null -ne $Source.generateMemories) { $this.generateMemories = $Source.generateMemories }
         if ($null -ne $Source.missingThumbnails) { $this.missingThumbnails = $Source.missingThumbnails }
+        if ($null -ne $Source.removeStaleUploads) { $this.removeStaleUploads = $Source.removeStaleUploads }
         if ($null -ne $Source.startTime) { $this.startTime = $Source.startTime }
         if ($null -ne $Source.syncQuotaUsage) { $this.syncQuotaUsage = $Source.syncQuotaUsage }
     }
@@ -717,6 +745,7 @@ class AdminConfigSmtpDto
 
 class AdminConfigNotificationsDto
 {
+    [AdminConfigAppriseDto]$apprise
     [AdminConfigSmtpDto]$smtp
 
     AdminConfigNotificationsDto()
@@ -725,6 +754,7 @@ class AdminConfigNotificationsDto
 
     AdminConfigNotificationsDto([object]$Source)
     {
+        if ($null -ne $Source.apprise) { $this.apprise = [AdminConfigAppriseDto]::new($Source.apprise) }
         if ($null -ne $Source.smtp) { $this.smtp = [AdminConfigSmtpDto]::new($Source.smtp) }
     }
 }
@@ -738,7 +768,7 @@ class AdminConfigOAuthDto
     [string]$buttonText
     [string]$clientId
     [string]$clientSecret
-    [long]$defaultStorageQuota
+    [Nullable[long]]$defaultStorageQuota
     [bool]$enabled
     [string]$endSessionEndpoint
     [string]$issuerUrl
@@ -929,6 +959,28 @@ class AdminConfigTrashDto
     }
 }
 
+class AdminConfigUploadDto
+{
+    [long]$maxAge
+    [Nullable[long]]$maxAppendSize
+    [Nullable[long]]$maxSize
+    [Nullable[long]]$minAppendSize
+    [long]$minSize
+
+    AdminConfigUploadDto()
+    {
+    }
+
+    AdminConfigUploadDto([object]$Source)
+    {
+        if ($null -ne $Source.maxAge) { $this.maxAge = $Source.maxAge }
+        if ($null -ne $Source.maxAppendSize) { $this.maxAppendSize = $Source.maxAppendSize }
+        if ($null -ne $Source.maxSize) { $this.maxSize = $Source.maxSize }
+        if ($null -ne $Source.minAppendSize) { $this.minAppendSize = $Source.minAppendSize }
+        if ($null -ne $Source.minSize) { $this.minSize = $Source.minSize }
+    }
+}
+
 class AdminConfigUserDto
 {
     [long]$deleteDelay
@@ -967,6 +1019,7 @@ class AdminConfigDto
     [AdminConfigTemplatesDto]$templates
     [AdminConfigThemeDto]$theme
     [AdminConfigTrashDto]$trash
+    [AdminConfigUploadDto]$upload
     [AdminConfigUserDto]$user
 
     AdminConfigDto()
@@ -997,7 +1050,46 @@ class AdminConfigDto
         if ($null -ne $Source.templates) { $this.templates = [AdminConfigTemplatesDto]::new($Source.templates) }
         if ($null -ne $Source.theme) { $this.theme = [AdminConfigThemeDto]::new($Source.theme) }
         if ($null -ne $Source.trash) { $this.trash = [AdminConfigTrashDto]::new($Source.trash) }
+        if ($null -ne $Source.upload) { $this.upload = [AdminConfigUploadDto]::new($Source.upload) }
         if ($null -ne $Source.user) { $this.user = [AdminConfigUserDto]::new($Source.user) }
+    }
+}
+
+class AdminConfigFieldSourceDto
+{
+    [string]$source
+    [object]$value
+
+    AdminConfigFieldSourceDto()
+    {
+    }
+
+    AdminConfigFieldSourceDto([object]$Source)
+    {
+        if ($null -ne $Source.source) { $this.source = $Source.source }
+        if ($null -ne $Source.value) { $this.value = $Source.value }
+    }
+}
+
+class AdminConfigFieldDto
+{
+    [string]$envName
+    [bool]$isEditable
+    [string]$key
+    [AdminConfigFieldSourceDto[]]$sources
+    [object]$value
+
+    AdminConfigFieldDto()
+    {
+    }
+
+    AdminConfigFieldDto([object]$Source)
+    {
+        if ($null -ne $Source.envName) { $this.envName = $Source.envName }
+        if ($null -ne $Source.isEditable) { $this.isEditable = $Source.isEditable }
+        if ($null -ne $Source.key) { $this.key = $Source.key }
+        if ($null -ne $Source.sources) { $this.sources = @($Source.sources | ForEach-Object { if ($null -eq $_) { $null } else { [AdminConfigFieldSourceDto]::new($_) } }) }
+        if ($null -ne $Source.value) { $this.value = $Source.value }
     }
 }
 
@@ -1060,6 +1152,7 @@ class AlbumResponseDto
     [bool]$hasSharedLink
     [string]$id
     [bool]$isActivityEnabled
+    [bool]$isPinned
     [datetime]$lastModifiedAssetTimestamp
     [string]$order
     [bool]$shared
@@ -1074,15 +1167,16 @@ class AlbumResponseDto
     {
         if ($null -ne $Source.albumName) { $this.albumName = $Source.albumName }
         if ($null -ne $Source.albumThumbnailAssetId) { $this.albumThumbnailAssetId = $Source.albumThumbnailAssetId }
-        if ($null -ne $Source.albumUsers) { $this.albumUsers = @($Source.albumUsers | ForEach-Object { [AlbumUserResponseDto]::new($_) }) }
+        if ($null -ne $Source.albumUsers) { $this.albumUsers = @($Source.albumUsers | ForEach-Object { if ($null -eq $_) { $null } else { [AlbumUserResponseDto]::new($_) } }) }
         if ($null -ne $Source.assetCount) { $this.assetCount = $Source.assetCount }
-        if ($null -ne $Source.contributorCounts) { $this.contributorCounts = @($Source.contributorCounts | ForEach-Object { [ContributorCountResponseDto]::new($_) }) }
+        if ($null -ne $Source.contributorCounts) { $this.contributorCounts = @($Source.contributorCounts | ForEach-Object { if ($null -eq $_) { $null } else { [ContributorCountResponseDto]::new($_) } }) }
         if ($null -ne $Source.createdAt) { $this.createdAt = $Source.createdAt }
         if ($null -ne $Source.description) { $this.description = $Source.description }
         if ($null -ne $Source.endDate) { $this.endDate = $Source.endDate }
         if ($null -ne $Source.hasSharedLink) { $this.hasSharedLink = $Source.hasSharedLink }
         if ($null -ne $Source.id) { $this.id = $Source.id }
         if ($null -ne $Source.isActivityEnabled) { $this.isActivityEnabled = $Source.isActivityEnabled }
+        if ($null -ne $Source.isPinned) { $this.isPinned = $Source.isPinned }
         if ($null -ne $Source.lastModifiedAssetTimestamp) { $this.lastModifiedAssetTimestamp = $Source.lastModifiedAssetTimestamp }
         if ($null -ne $Source.order) { $this.order = $Source.order }
         if ($null -ne $Source.shared) { $this.shared = $Source.shared }
@@ -1280,6 +1374,70 @@ class ApiKeyUpdateDto
     }
 }
 
+class AppriseNotificationsResponse
+{
+    [bool]$albumInvite
+    [bool]$albumUpdate
+    [bool]$enabled
+    [string]$tag
+    [string[]]$urls
+    [bool]$useServerConfig
+
+    AppriseNotificationsResponse()
+    {
+    }
+
+    AppriseNotificationsResponse([object]$Source)
+    {
+        if ($null -ne $Source.albumInvite) { $this.albumInvite = $Source.albumInvite }
+        if ($null -ne $Source.albumUpdate) { $this.albumUpdate = $Source.albumUpdate }
+        if ($null -ne $Source.enabled) { $this.enabled = $Source.enabled }
+        if ($null -ne $Source.tag) { $this.tag = $Source.tag }
+        if ($null -ne $Source.urls) { $this.urls = $Source.urls }
+        if ($null -ne $Source.useServerConfig) { $this.useServerConfig = $Source.useServerConfig }
+    }
+}
+
+class AppriseNotificationsUpdate
+{
+    [bool]$albumInvite
+    [bool]$albumUpdate
+    [bool]$enabled
+    [string]$tag
+    [string[]]$urls
+    [bool]$useServerConfig
+
+    AppriseNotificationsUpdate()
+    {
+    }
+
+    AppriseNotificationsUpdate([object]$Source)
+    {
+        if ($null -ne $Source.albumInvite) { $this.albumInvite = $Source.albumInvite }
+        if ($null -ne $Source.albumUpdate) { $this.albumUpdate = $Source.albumUpdate }
+        if ($null -ne $Source.enabled) { $this.enabled = $Source.enabled }
+        if ($null -ne $Source.tag) { $this.tag = $Source.tag }
+        if ($null -ne $Source.urls) { $this.urls = $Source.urls }
+        if ($null -ne $Source.useServerConfig) { $this.useServerConfig = $Source.useServerConfig }
+    }
+}
+
+class AppriseTagsResponseDto
+{
+    [bool]$enabled
+    [string[]]$tags
+
+    AppriseTagsResponseDto()
+    {
+    }
+
+    AppriseTagsResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.enabled) { $this.enabled = $Source.enabled }
+        if ($null -ne $Source.tags) { $this.tags = $Source.tags }
+    }
+}
+
 class AssetBulkDeleteDto
 {
     [bool]$force
@@ -1306,7 +1464,7 @@ class AssetBulkUpdateDto
     [bool]$isFavorite
     [double]$latitude
     [double]$longitude
-    [int]$rating
+    [Nullable[int]]$rating
     [string]$timeZone
     [string]$visibility
 
@@ -1361,7 +1519,7 @@ class AssetBulkUploadCheckDto
 
     AssetBulkUploadCheckDto([object]$Source)
     {
-        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { [AssetBulkUploadCheckItem]::new($_) }) }
+        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { if ($null -eq $_) { $null } else { [AssetBulkUploadCheckItem]::new($_) } }) }
     }
 }
 
@@ -1402,7 +1560,7 @@ class AssetBulkUploadCheckResponseDto
 
     AssetBulkUploadCheckResponseDto([object]$Source)
     {
-        if ($null -ne $Source.results) { $this.results = @($Source.results | ForEach-Object { [AssetBulkUploadCheckResult]::new($_) }) }
+        if ($null -ne $Source.results) { $this.results = @($Source.results | ForEach-Object { if ($null -eq $_) { $null } else { [AssetBulkUploadCheckResult]::new($_) } }) }
     }
 }
 
@@ -1481,7 +1639,7 @@ class AssetEditsCreateDto
 
     AssetEditsCreateDto([object]$Source)
     {
-        if ($null -ne $Source.edits) { $this.edits = @($Source.edits | ForEach-Object { [AssetEditActionItemDto]::new($_) }) }
+        if ($null -ne $Source.edits) { $this.edits = @($Source.edits | ForEach-Object { if ($null -eq $_) { $null } else { [AssetEditActionItemDto]::new($_) } }) }
     }
 }
 
@@ -1497,7 +1655,7 @@ class AssetEditsResponseDto
     AssetEditsResponseDto([object]$Source)
     {
         if ($null -ne $Source.assetId) { $this.assetId = $Source.assetId }
-        if ($null -ne $Source.edits) { $this.edits = @($Source.edits | ForEach-Object { [AssetEditActionItemResponseDto]::new($_) }) }
+        if ($null -ne $Source.edits) { $this.edits = @($Source.edits | ForEach-Object { if ($null -eq $_) { $null } else { [AssetEditActionItemResponseDto]::new($_) } }) }
     }
 }
 
@@ -1545,6 +1703,96 @@ class AssetFaceDeleteDto
     }
 }
 
+class PersonOtherResponseDto
+{
+    [string]$birthDate
+    [string]$name
+    [string]$role
+    [string]$sharedById
+
+    PersonOtherResponseDto()
+    {
+    }
+
+    PersonOtherResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.birthDate) { $this.birthDate = $Source.birthDate }
+        if ($null -ne $Source.name) { $this.name = $Source.name }
+        if ($null -ne $Source.role) { $this.role = $Source.role }
+        if ($null -ne $Source.sharedById) { $this.sharedById = $Source.sharedById }
+    }
+}
+
+class PeopleUserResponseDto
+{
+    [string]$avatarColor
+    [string]$email
+    [string]$id
+    [string]$name
+    [datetime]$profileChangedAt
+    [string]$profileImagePath
+    [string]$role
+
+    PeopleUserResponseDto()
+    {
+    }
+
+    PeopleUserResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.avatarColor) { $this.avatarColor = $Source.avatarColor }
+        if ($null -ne $Source.email) { $this.email = $Source.email }
+        if ($null -ne $Source.id) { $this.id = $Source.id }
+        if ($null -ne $Source.name) { $this.name = $Source.name }
+        if ($null -ne $Source.profileChangedAt) { $this.profileChangedAt = $Source.profileChangedAt }
+        if ($null -ne $Source.profileImagePath) { $this.profileImagePath = $Source.profileImagePath }
+        if ($null -ne $Source.role) { $this.role = $Source.role }
+    }
+
+    [string] ToString()
+    {
+        return $this.id
+    }
+}
+
+class PersonResponseDto
+{
+    [string]$birthDate
+    [string]$color
+    [string]$id
+    [bool]$isFavorite
+    [bool]$isHidden
+    [string]$name
+    [PersonOtherResponseDto[]]$otherPeople
+    [PeopleUserResponseDto[]]$sharedBy
+    [PeopleUserResponseDto[]]$sharedWith
+    [string]$thumbnailPath
+    [datetime]$updatedAt
+
+    PersonResponseDto()
+    {
+    }
+
+    PersonResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.birthDate) { $this.birthDate = $Source.birthDate }
+        if ($null -ne $Source.color) { $this.color = $Source.color }
+        if ($null -ne $Source.id) { $this.id = $Source.id }
+        if ($null -ne $Source.isFavorite) { $this.isFavorite = $Source.isFavorite }
+        if ($null -ne $Source.isHidden) { $this.isHidden = $Source.isHidden }
+        if ($null -ne $Source.name) { $this.name = $Source.name }
+        if ($null -ne $Source.otherPeople) { $this.otherPeople = @($Source.otherPeople | ForEach-Object { if ($null -eq $_) { $null } else { [PersonOtherResponseDto]::new($_) } }) }
+        if ($null -ne $Source.sharedBy) { $this.sharedBy = @($Source.sharedBy | ForEach-Object { if ($null -eq $_) { $null } else { [PeopleUserResponseDto]::new($_) } }) }
+        if ($null -ne $Source.sharedWith) { $this.sharedWith = @($Source.sharedWith | ForEach-Object { if ($null -eq $_) { $null } else { [PeopleUserResponseDto]::new($_) } }) }
+        if ($null -ne $Source.thumbnailPath) { $this.thumbnailPath = $Source.thumbnailPath }
+        if ($null -ne $Source.updatedAt) { $this.updatedAt = $Source.updatedAt }
+    }
+
+    [string] ToString()
+    {
+        return $this.id
+    }
+}
+
 class AssetFaceResponseDto
 {
     [long]$boundingBoxX1
@@ -1554,7 +1802,7 @@ class AssetFaceResponseDto
     [string]$id
     [long]$imageHeight
     [long]$imageWidth
-    [object]$person
+    [PersonResponseDto]$person
     [string]$sourceType
 
     AssetFaceResponseDto()
@@ -1570,7 +1818,7 @@ class AssetFaceResponseDto
         if ($null -ne $Source.id) { $this.id = $Source.id }
         if ($null -ne $Source.imageHeight) { $this.imageHeight = $Source.imageHeight }
         if ($null -ne $Source.imageWidth) { $this.imageWidth = $Source.imageWidth }
-        if ($null -ne $Source.person) { $this.person = $Source.person }
+        if ($null -ne $Source.person) { $this.person = [PersonResponseDto]::new($Source.person) }
         if ($null -ne $Source.sourceType) { $this.sourceType = $Source.sourceType }
     }
 
@@ -1608,7 +1856,7 @@ class AssetFaceUpdateDto
 
     AssetFaceUpdateDto([object]$Source)
     {
-        if ($null -ne $Source.data) { $this.data = @($Source.data | ForEach-Object { [AssetFaceUpdateItem]::new($_) }) }
+        if ($null -ne $Source.data) { $this.data = @($Source.data | ForEach-Object { if ($null -eq $_) { $null } else { [AssetFaceUpdateItem]::new($_) } }) }
     }
 }
 
@@ -1735,7 +1983,7 @@ class AssetMediaCreateDto
         if ($null -ne $Source.filename) { $this.filename = $Source.filename }
         if ($null -ne $Source.isFavorite) { $this.isFavorite = $Source.isFavorite }
         if ($null -ne $Source.livePhotoVideoId) { $this.livePhotoVideoId = $Source.livePhotoVideoId }
-        if ($null -ne $Source.metadata) { $this.metadata = @($Source.metadata | ForEach-Object { [AssetMetadataUpsertItemDto]::new($_) }) }
+        if ($null -ne $Source.metadata) { $this.metadata = @($Source.metadata | ForEach-Object { if ($null -eq $_) { $null } else { [AssetMetadataUpsertItemDto]::new($_) } }) }
         if ($null -ne $Source.sidecarData) { $this.sidecarData = $Source.sidecarData }
         if ($null -ne $Source.visibility) { $this.visibility = $Source.visibility }
     }
@@ -1788,7 +2036,7 @@ class AssetMetadataBulkDeleteDto
 
     AssetMetadataBulkDeleteDto([object]$Source)
     {
-        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { [AssetMetadataBulkDeleteItemDto]::new($_) }) }
+        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { if ($null -eq $_) { $null } else { [AssetMetadataBulkDeleteItemDto]::new($_) } }) }
     }
 }
 
@@ -1840,7 +2088,7 @@ class AssetMetadataBulkUpsertDto
 
     AssetMetadataBulkUpsertDto([object]$Source)
     {
-        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { [AssetMetadataBulkUpsertItemDto]::new($_) }) }
+        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { if ($null -eq $_) { $null } else { [AssetMetadataBulkUpsertItemDto]::new($_) } }) }
     }
 }
 
@@ -1872,7 +2120,7 @@ class AssetMetadataUpsertDto
 
     AssetMetadataUpsertDto([object]$Source)
     {
-        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { [AssetMetadataUpsertItemDto]::new($_) }) }
+        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { if ($null -eq $_) { $null } else { [AssetMetadataUpsertItemDto]::new($_) } }) }
     }
 }
 
@@ -1923,24 +2171,24 @@ class ExifResponseDto
 {
     [string]$city
     [string]$country
-    [datetime]$dateTimeOriginal
+    [Nullable[datetime]]$dateTimeOriginal
     [string]$description
-    [long]$exifImageHeight
-    [long]$exifImageWidth
+    [Nullable[long]]$exifImageHeight
+    [Nullable[long]]$exifImageWidth
     [string]$exposureTime
-    [double]$fNumber
-    [long]$fileSizeInByte
-    [double]$focalLength
-    [long]$iso
-    [double]$latitude
+    [Nullable[double]]$fNumber
+    [Nullable[long]]$fileSizeInByte
+    [Nullable[double]]$focalLength
+    [Nullable[long]]$iso
+    [Nullable[double]]$latitude
     [string]$lensModel
-    [double]$longitude
+    [Nullable[double]]$longitude
     [string]$make
     [string]$model
-    [datetime]$modifyDate
+    [Nullable[datetime]]$modifyDate
     [string]$orientation
     [string]$projectionType
-    [int]$rating
+    [Nullable[int]]$rating
     [string]$state
     [string]$timeZone
 
@@ -1975,88 +2223,21 @@ class ExifResponseDto
     }
 }
 
-class PersonOtherResponseDto
+class AssetStackResponseDto
 {
-    [string]$birthDate
-    [string]$name
-    [string]$role
-    [string]$sharedById
-
-    PersonOtherResponseDto()
-    {
-    }
-
-    PersonOtherResponseDto([object]$Source)
-    {
-        if ($null -ne $Source.birthDate) { $this.birthDate = $Source.birthDate }
-        if ($null -ne $Source.name) { $this.name = $Source.name }
-        if ($null -ne $Source.role) { $this.role = $Source.role }
-        if ($null -ne $Source.sharedById) { $this.sharedById = $Source.sharedById }
-    }
-}
-
-class PeopleUserResponseDto
-{
-    [string]$avatarColor
-    [string]$email
+    [long]$assetCount
     [string]$id
-    [string]$name
-    [datetime]$profileChangedAt
-    [string]$profileImagePath
-    [string]$role
+    [string]$primaryAssetId
 
-    PeopleUserResponseDto()
+    AssetStackResponseDto()
     {
     }
 
-    PeopleUserResponseDto([object]$Source)
+    AssetStackResponseDto([object]$Source)
     {
-        if ($null -ne $Source.avatarColor) { $this.avatarColor = $Source.avatarColor }
-        if ($null -ne $Source.email) { $this.email = $Source.email }
+        if ($null -ne $Source.assetCount) { $this.assetCount = $Source.assetCount }
         if ($null -ne $Source.id) { $this.id = $Source.id }
-        if ($null -ne $Source.name) { $this.name = $Source.name }
-        if ($null -ne $Source.profileChangedAt) { $this.profileChangedAt = $Source.profileChangedAt }
-        if ($null -ne $Source.profileImagePath) { $this.profileImagePath = $Source.profileImagePath }
-        if ($null -ne $Source.role) { $this.role = $Source.role }
-    }
-
-    [string] ToString()
-    {
-        return $this.id
-    }
-}
-
-class PersonResponseDto
-{
-    [string]$birthDate
-    [string]$color
-    [string]$id
-    [bool]$isFavorite
-    [bool]$isHidden
-    [string]$name
-    [PersonOtherResponseDto[]]$otherPeople
-    [PeopleUserResponseDto[]]$sharedBy
-    [PeopleUserResponseDto[]]$sharedWith
-    [string]$thumbnailPath
-    [datetime]$updatedAt
-
-    PersonResponseDto()
-    {
-    }
-
-    PersonResponseDto([object]$Source)
-    {
-        if ($null -ne $Source.birthDate) { $this.birthDate = $Source.birthDate }
-        if ($null -ne $Source.color) { $this.color = $Source.color }
-        if ($null -ne $Source.id) { $this.id = $Source.id }
-        if ($null -ne $Source.isFavorite) { $this.isFavorite = $Source.isFavorite }
-        if ($null -ne $Source.isHidden) { $this.isHidden = $Source.isHidden }
-        if ($null -ne $Source.name) { $this.name = $Source.name }
-        if ($null -ne $Source.otherPeople) { $this.otherPeople = @($Source.otherPeople | ForEach-Object { [PersonOtherResponseDto]::new($_) }) }
-        if ($null -ne $Source.sharedBy) { $this.sharedBy = @($Source.sharedBy | ForEach-Object { [PeopleUserResponseDto]::new($_) }) }
-        if ($null -ne $Source.sharedWith) { $this.sharedWith = @($Source.sharedWith | ForEach-Object { [PeopleUserResponseDto]::new($_) }) }
-        if ($null -ne $Source.thumbnailPath) { $this.thumbnailPath = $Source.thumbnailPath }
-        if ($null -ne $Source.updatedAt) { $this.updatedAt = $Source.updatedAt }
+        if ($null -ne $Source.primaryAssetId) { $this.primaryAssetId = $Source.primaryAssetId }
     }
 
     [string] ToString()
@@ -2101,12 +2282,12 @@ class AssetResponseDto
     [string]$checksum
     [datetime]$createdAt
     [string]$duplicateId
-    [int]$duration
+    [Nullable[int]]$duration
     [ExifResponseDto]$exifInfo
     [datetime]$fileCreatedAt
     [datetime]$fileModifiedAt
     [bool]$hasMetadata
-    [long]$height
+    [Nullable[long]]$height
     [string]$id
     [bool]$isArchived
     [bool]$isEdited
@@ -2122,14 +2303,13 @@ class AssetResponseDto
     [UserResponseDto]$owner
     [string]$ownerId
     [PersonResponseDto[]]$people
-    [bool]$resized
-    [object]$stack
+    [AssetStackResponseDto]$stack
     [TagResponseDto[]]$tags
     [string]$thumbhash
     [string]$type
     [datetime]$updatedAt
     [string]$visibility
-    [long]$width
+    [Nullable[long]]$width
 
     AssetResponseDto()
     {
@@ -2160,38 +2340,14 @@ class AssetResponseDto
         if ($null -ne $Source.originalPath) { $this.originalPath = $Source.originalPath }
         if ($null -ne $Source.owner) { $this.owner = [UserResponseDto]::new($Source.owner) }
         if ($null -ne $Source.ownerId) { $this.ownerId = $Source.ownerId }
-        if ($null -ne $Source.people) { $this.people = @($Source.people | ForEach-Object { [PersonResponseDto]::new($_) }) }
-        if ($null -ne $Source.resized) { $this.resized = $Source.resized }
-        if ($null -ne $Source.stack) { $this.stack = $Source.stack }
-        if ($null -ne $Source.tags) { $this.tags = @($Source.tags | ForEach-Object { [TagResponseDto]::new($_) }) }
+        if ($null -ne $Source.people) { $this.people = @($Source.people | ForEach-Object { if ($null -eq $_) { $null } else { [PersonResponseDto]::new($_) } }) }
+        if ($null -ne $Source.stack) { $this.stack = [AssetStackResponseDto]::new($Source.stack) }
+        if ($null -ne $Source.tags) { $this.tags = @($Source.tags | ForEach-Object { if ($null -eq $_) { $null } else { [TagResponseDto]::new($_) } }) }
         if ($null -ne $Source.thumbhash) { $this.thumbhash = $Source.thumbhash }
         if ($null -ne $Source.type) { $this.type = $Source.type }
         if ($null -ne $Source.updatedAt) { $this.updatedAt = $Source.updatedAt }
         if ($null -ne $Source.visibility) { $this.visibility = $Source.visibility }
         if ($null -ne $Source.width) { $this.width = $Source.width }
-    }
-
-    [string] ToString()
-    {
-        return $this.id
-    }
-}
-
-class AssetStackResponseDto
-{
-    [long]$assetCount
-    [string]$id
-    [string]$primaryAssetId
-
-    AssetStackResponseDto()
-    {
-    }
-
-    AssetStackResponseDto([object]$Source)
-    {
-        if ($null -ne $Source.assetCount) { $this.assetCount = $Source.assetCount }
-        if ($null -ne $Source.id) { $this.id = $Source.id }
-        if ($null -ne $Source.primaryAssetId) { $this.primaryAssetId = $Source.primaryAssetId }
     }
 
     [string] ToString()
@@ -2215,6 +2371,50 @@ class AssetStatsResponseDto
         if ($null -ne $Source.images) { $this.images = $Source.images }
         if ($null -ne $Source.total) { $this.total = $Source.total }
         if ($null -ne $Source.videos) { $this.videos = $Source.videos }
+    }
+}
+
+class AuthCodeCreateDto
+{
+    [string]$codeChallenge
+
+    AuthCodeCreateDto()
+    {
+    }
+
+    AuthCodeCreateDto([object]$Source)
+    {
+        if ($null -ne $Source.codeChallenge) { $this.codeChallenge = $Source.codeChallenge }
+    }
+}
+
+class AuthCodeExchangeDto
+{
+    [string]$code
+    [string]$codeVerifier
+
+    AuthCodeExchangeDto()
+    {
+    }
+
+    AuthCodeExchangeDto([object]$Source)
+    {
+        if ($null -ne $Source.code) { $this.code = $Source.code }
+        if ($null -ne $Source.codeVerifier) { $this.codeVerifier = $Source.codeVerifier }
+    }
+}
+
+class AuthCodeResponseDto
+{
+    [string]$code
+
+    AuthCodeResponseDto()
+    {
+    }
+
+    AuthCodeResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.code) { $this.code = $Source.code }
     }
 }
 
@@ -2426,7 +2626,7 @@ class CreateAlbumDto
     CreateAlbumDto([object]$Source)
     {
         if ($null -ne $Source.albumName) { $this.albumName = $Source.albumName }
-        if ($null -ne $Source.albumUsers) { $this.albumUsers = @($Source.albumUsers | ForEach-Object { [AlbumUserCreateDto]::new($_) }) }
+        if ($null -ne $Source.albumUsers) { $this.albumUsers = @($Source.albumUsers | ForEach-Object { if ($null -eq $_) { $null } else { [AlbumUserCreateDto]::new($_) } }) }
         if ($null -ne $Source.assetIds) { $this.assetIds = $Source.assetIds }
         if ($null -ne $Source.description) { $this.description = $Source.description }
     }
@@ -2546,7 +2746,7 @@ class DatabaseBackupListResponseDto
 
     DatabaseBackupListResponseDto([object]$Source)
     {
-        if ($null -ne $Source.backups) { $this.backups = @($Source.backups | ForEach-Object { [DatabaseBackupDto]::new($_) }) }
+        if ($null -ne $Source.backups) { $this.backups = @($Source.backups | ForEach-Object { if ($null -eq $_) { $null } else { [DatabaseBackupDto]::new($_) } }) }
     }
 }
 
@@ -2590,12 +2790,12 @@ class DateFilter
 
 class DateFilterNullable
 {
-    [datetime]$eq
+    [Nullable[datetime]]$eq
     [datetime]$gt
     [datetime]$gte
     [datetime]$lt
     [datetime]$lte
-    [datetime]$ne
+    [Nullable[datetime]]$ne
 
     DateFilterNullable()
     {
@@ -2693,7 +2893,7 @@ class DownloadResponseDto
 
     DownloadResponseDto([object]$Source)
     {
-        if ($null -ne $Source.archives) { $this.archives = @($Source.archives | ForEach-Object { [DownloadArchiveInfo]::new($_) }) }
+        if ($null -ne $Source.archives) { $this.archives = @($Source.archives | ForEach-Object { if ($null -eq $_) { $null } else { [DownloadArchiveInfo]::new($_) } }) }
         if ($null -ne $Source.totalSize) { $this.totalSize = $Source.totalSize }
     }
 }
@@ -2742,7 +2942,7 @@ class DuplicateResolveDto
 
     DuplicateResolveDto([object]$Source)
     {
-        if ($null -ne $Source.groups) { $this.groups = @($Source.groups | ForEach-Object { [DuplicateResolveGroupDto]::new($_) }) }
+        if ($null -ne $Source.groups) { $this.groups = @($Source.groups | ForEach-Object { if ($null -eq $_) { $null } else { [DuplicateResolveGroupDto]::new($_) } }) }
     }
 }
 
@@ -2758,7 +2958,7 @@ class DuplicateResponseDto
 
     DuplicateResponseDto([object]$Source)
     {
-        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { [AssetResponseDto]::new($_) }) }
+        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { if ($null -eq $_) { $null } else { [AssetResponseDto]::new($_) } }) }
         if ($null -ne $Source.duplicateId) { $this.duplicateId = $Source.duplicateId }
         if ($null -ne $Source.suggestedKeepAssetIds) { $this.suggestedKeepAssetIds = $Source.suggestedKeepAssetIds }
     }
@@ -2998,7 +3198,7 @@ class LibraryResponseDto
     [string[]]$importPaths
     [string]$name
     [string]$ownerId
-    [datetime]$refreshedAt
+    [Nullable[datetime]]$refreshedAt
     [datetime]$updatedAt
 
     LibraryResponseDto()
@@ -3164,7 +3364,7 @@ class MaintenanceDetectInstallResponseDto
 
     MaintenanceDetectInstallResponseDto([object]$Source)
     {
-        if ($null -ne $Source.storage) { $this.storage = @($Source.storage | ForEach-Object { [MaintenanceDetectInstallStorageFolderDto]::new($_) }) }
+        if ($null -ne $Source.storage) { $this.storage = @($Source.storage | ForEach-Object { if ($null -eq $_) { $null } else { [MaintenanceDetectInstallStorageFolderDto]::new($_) } }) }
     }
 }
 
@@ -3357,7 +3557,7 @@ class MemoryResponseDto
 
     MemoryResponseDto([object]$Source)
     {
-        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { [AssetResponseDto]::new($_) }) }
+        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { if ($null -eq $_) { $null } else { [AssetResponseDto]::new($_) } }) }
         if ($null -ne $Source.createdAt) { $this.createdAt = $Source.createdAt }
         if ($null -ne $Source.data) { $this.data = [MemoryDataDto]::new($Source.data) }
         if ($null -ne $Source.deletedAt) { $this.deletedAt = $Source.deletedAt }
@@ -3536,13 +3736,13 @@ class StringSimilarityFilter
 
 class NumberFilterNullable
 {
-    [double]$eq
+    [Nullable[double]]$eq
     [double]$gt
     [double]$gte
     [double[]]$in
     [double]$lt
     [double]$lte
-    [double]$ne
+    [Nullable[double]]$ne
     [double[]]$notIn
 
     NumberFilterNullable()
@@ -3701,7 +3901,7 @@ class SearchFilter
         if ($null -ne $Source.make) { $this.make = [StringFilterNullable]::new($Source.make) }
         if ($null -ne $Source.model) { $this.model = [StringFilterNullable]::new($Source.model) }
         if ($null -ne $Source.ocr) { $this.ocr = [StringSimilarityFilter]::new($Source.ocr) }
-        if ($null -ne $Source.or) { $this.or = @($Source.or | ForEach-Object { [SearchFilterBranch]::new($_) }) }
+        if ($null -ne $Source.or) { $this.or = @($Source.or | ForEach-Object { if ($null -eq $_) { $null } else { [SearchFilterBranch]::new($_) } }) }
         if ($null -ne $Source.originalFileName) { $this.originalFileName = [StringPatternFilter]::new($Source.originalFileName) }
         if ($null -ne $Source.originalPath) { $this.originalPath = [StringPatternFilter]::new($Source.originalPath) }
         if ($null -ne $Source.personIds) { $this.personIds = [IdsFilter]::new($Source.personIds) }
@@ -3762,7 +3962,7 @@ class MetadataSearchDto
     [long]$page
     [string[]]$personIds
     [string]$previewPath
-    [int]$rating
+    [Nullable[int]]$rating
     [int]$size
     [string]$state
     [string[]]$tagIds
@@ -3858,7 +4058,7 @@ class NotificationCreateDto
     [object]$data
     [string]$description
     [string]$level
-    [datetime]$readAt
+    [Nullable[datetime]]$readAt
     [string]$title
     [string]$type
     [string]$userId
@@ -3929,7 +4129,7 @@ class NotificationDto
 class NotificationUpdateAllDto
 {
     [string[]]$ids
-    [datetime]$readAt
+    [Nullable[datetime]]$readAt
 
     NotificationUpdateAllDto()
     {
@@ -3944,7 +4144,7 @@ class NotificationUpdateAllDto
 
 class NotificationUpdateDto
 {
-    [datetime]$readAt
+    [Nullable[datetime]]$readAt
 
     NotificationUpdateDto()
     {
@@ -4143,7 +4343,7 @@ class PasskeyResponseDto
     [string]$id
     [string]$name
     [datetime]$updatedAt
-    [datetime]$usedAt
+    [Nullable[datetime]]$usedAt
 
     PasskeyResponseDto()
     {
@@ -4229,7 +4429,7 @@ class PeopleResponseDto
     {
         if ($null -ne $Source.hasNextPage) { $this.hasNextPage = $Source.hasNextPage }
         if ($null -ne $Source.hidden) { $this.hidden = $Source.hidden }
-        if ($null -ne $Source.people) { $this.people = @($Source.people | ForEach-Object { [PersonResponseDto]::new($_) }) }
+        if ($null -ne $Source.people) { $this.people = @($Source.people | ForEach-Object { if ($null -eq $_) { $null } else { [PersonResponseDto]::new($_) } }) }
         if ($null -ne $Source.total) { $this.total = $Source.total }
     }
 }
@@ -4297,7 +4497,7 @@ class PeopleUpdateDto
 
     PeopleUpdateDto([object]$Source)
     {
-        if ($null -ne $Source.people) { $this.people = @($Source.people | ForEach-Object { [PeopleUpdateItem]::new($_) }) }
+        if ($null -ne $Source.people) { $this.people = @($Source.people | ForEach-Object { if ($null -eq $_) { $null } else { [PeopleUpdateItem]::new($_) } }) }
     }
 }
 
@@ -4517,7 +4717,7 @@ class PluginResponseDto
         if ($null -ne $Source.createdAt) { $this.createdAt = $Source.createdAt }
         if ($null -ne $Source.description) { $this.description = $Source.description }
         if ($null -ne $Source.id) { $this.id = $Source.id }
-        if ($null -ne $Source.methods) { $this.methods = @($Source.methods | ForEach-Object { [PluginMethodResponseDto]::new($_) }) }
+        if ($null -ne $Source.methods) { $this.methods = @($Source.methods | ForEach-Object { if ($null -eq $_) { $null } else { [PluginMethodResponseDto]::new($_) } }) }
         if ($null -ne $Source.name) { $this.name = $Source.name }
         if ($null -ne $Source.title) { $this.title = $Source.title }
         if ($null -ne $Source.updatedAt) { $this.updatedAt = $Source.updatedAt }
@@ -4565,7 +4765,7 @@ class PluginTemplateResponseDto
     {
         if ($null -ne $Source.description) { $this.description = $Source.description }
         if ($null -ne $Source.key) { $this.key = $Source.key }
-        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { [PluginTemplateStepResponseDto]::new($_) }) }
+        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { if ($null -eq $_) { $null } else { [PluginTemplateStepResponseDto]::new($_) } }) }
         if ($null -ne $Source.title) { $this.title = $Source.title }
         if ($null -ne $Source.trigger) { $this.trigger = $Source.trigger }
         if ($null -ne $Source.uiHints) { $this.uiHints = $Source.uiHints }
@@ -4946,7 +5146,7 @@ class RandomSearchDto
     [string]$model
     [string]$ocr
     [string[]]$personIds
-    [int]$rating
+    [Nullable[int]]$rating
     [int]$size
     [string]$state
     [string[]]$tagIds
@@ -5067,7 +5267,7 @@ class ServerVersionResponseDto
     [long]$major
     [long]$minor
     [long]$patch
-    [long]$prerelease
+    [Nullable[long]]$prerelease
 
     ServerVersionResponseDto()
     {
@@ -5135,66 +5335,12 @@ class RotateParameters
     }
 }
 
-class SearchFacetCountResponseDto
-{
-    [long]$count
-    [string]$value
-
-    SearchFacetCountResponseDto()
-    {
-    }
-
-    SearchFacetCountResponseDto([object]$Source)
-    {
-        if ($null -ne $Source.count) { $this.count = $Source.count }
-        if ($null -ne $Source.value) { $this.value = $Source.value }
-    }
-}
-
-class SearchFacetResponseDto
-{
-    [SearchFacetCountResponseDto[]]$counts
-    [string]$fieldName
-
-    SearchFacetResponseDto()
-    {
-    }
-
-    SearchFacetResponseDto([object]$Source)
-    {
-        if ($null -ne $Source.counts) { $this.counts = @($Source.counts | ForEach-Object { [SearchFacetCountResponseDto]::new($_) }) }
-        if ($null -ne $Source.fieldName) { $this.fieldName = $Source.fieldName }
-    }
-}
-
-class SearchAlbumResponseDto
-{
-    [long]$count
-    [SearchFacetResponseDto[]]$facets
-    [AlbumResponseDto[]]$items
-    [long]$total
-
-    SearchAlbumResponseDto()
-    {
-    }
-
-    SearchAlbumResponseDto([object]$Source)
-    {
-        if ($null -ne $Source.count) { $this.count = $Source.count }
-        if ($null -ne $Source.facets) { $this.facets = @($Source.facets | ForEach-Object { [SearchFacetResponseDto]::new($_) }) }
-        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { [AlbumResponseDto]::new($_) }) }
-        if ($null -ne $Source.total) { $this.total = $Source.total }
-    }
-}
-
 class SearchAssetResponseDto
 {
     [long]$count
-    [SearchFacetResponseDto[]]$facets
     [AssetResponseDto[]]$items
     [string]$nextCursor
     [string]$nextPage
-    [long]$total
 
     SearchAssetResponseDto()
     {
@@ -5203,11 +5349,9 @@ class SearchAssetResponseDto
     SearchAssetResponseDto([object]$Source)
     {
         if ($null -ne $Source.count) { $this.count = $Source.count }
-        if ($null -ne $Source.facets) { $this.facets = @($Source.facets | ForEach-Object { [SearchFacetResponseDto]::new($_) }) }
-        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { [AssetResponseDto]::new($_) }) }
+        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { if ($null -eq $_) { $null } else { [AssetResponseDto]::new($_) } }) }
         if ($null -ne $Source.nextCursor) { $this.nextCursor = $Source.nextCursor }
         if ($null -ne $Source.nextPage) { $this.nextPage = $Source.nextPage }
-        if ($null -ne $Source.total) { $this.total = $Source.total }
     }
 }
 
@@ -5239,13 +5383,12 @@ class SearchExploreResponseDto
     SearchExploreResponseDto([object]$Source)
     {
         if ($null -ne $Source.fieldName) { $this.fieldName = $Source.fieldName }
-        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { [SearchExploreItem]::new($_) }) }
+        if ($null -ne $Source.items) { $this.items = @($Source.items | ForEach-Object { if ($null -eq $_) { $null } else { [SearchExploreItem]::new($_) } }) }
     }
 }
 
 class SearchResponseDto
 {
-    [SearchAlbumResponseDto]$albums
     [SearchAssetResponseDto]$assets
 
     SearchResponseDto()
@@ -5254,7 +5397,6 @@ class SearchResponseDto
 
     SearchResponseDto([object]$Source)
     {
-        if ($null -ne $Source.albums) { $this.albums = [SearchAlbumResponseDto]::new($Source.albums) }
         if ($null -ne $Source.assets) { $this.assets = [SearchAssetResponseDto]::new($Source.assets) }
     }
 }
@@ -5387,7 +5529,6 @@ class ServerConfigDto
 
 class ServerFeaturesDto
 {
-    [bool]$backups
     [bool]$configFile
     [bool]$duplicateDetection
     [bool]$email
@@ -5411,7 +5552,6 @@ class ServerFeaturesDto
 
     ServerFeaturesDto([object]$Source)
     {
-        if ($null -ne $Source.backups) { $this.backups = $Source.backups }
         if ($null -ne $Source.configFile) { $this.configFile = $Source.configFile }
         if ($null -ne $Source.duplicateDetection) { $this.duplicateDetection = $Source.duplicateDetection }
         if ($null -ne $Source.email) { $this.email = $Source.email }
@@ -5466,7 +5606,7 @@ class ServerPingResponse
 class UsageByUserDto
 {
     [long]$photos
-    [long]$quotaSizeInBytes
+    [Nullable[long]]$quotaSizeInBytes
     [long]$usage
     [long]$usagePhotos
     [long]$usageVideos
@@ -5508,7 +5648,7 @@ class ServerStatsResponseDto
     {
         if ($null -ne $Source.photos) { $this.photos = $Source.photos }
         if ($null -ne $Source.usage) { $this.usage = $Source.usage }
-        if ($null -ne $Source.usageByUser) { $this.usageByUser = @($Source.usageByUser | ForEach-Object { [UsageByUserDto]::new($_) }) }
+        if ($null -ne $Source.usageByUser) { $this.usageByUser = @($Source.usageByUser | ForEach-Object { if ($null -eq $_) { $null } else { [UsageByUserDto]::new($_) } }) }
         if ($null -ne $Source.usagePhotos) { $this.usagePhotos = $Source.usagePhotos }
         if ($null -ne $Source.usageVideos) { $this.usageVideos = $Source.usageVideos }
         if ($null -ne $Source.videos) { $this.videos = $Source.videos }
@@ -5711,7 +5851,7 @@ class SharedLinkCreateDto
     [bool]$allowUpload
     [string[]]$assetIds
     [string]$description
-    [datetime]$expiresAt
+    [Nullable[datetime]]$expiresAt
     [string]$password
     [bool]$showMetadata
     [string]$slug
@@ -5741,7 +5881,7 @@ class SharedLinkEditDto
     [bool]$allowDownload
     [bool]$allowUpload
     [string]$description
-    [datetime]$expiresAt
+    [Nullable[datetime]]$expiresAt
     [string]$password
     [bool]$showMetadata
     [string]$slug
@@ -5784,7 +5924,7 @@ class SharedLinkResponseDto
     [AssetResponseDto[]]$assets
     [datetime]$createdAt
     [string]$description
-    [datetime]$expiresAt
+    [Nullable[datetime]]$expiresAt
     [string]$id
     [string]$key
     [string]$password
@@ -5802,7 +5942,7 @@ class SharedLinkResponseDto
         if ($null -ne $Source.album) { $this.album = [AlbumResponseDto]::new($Source.album) }
         if ($null -ne $Source.allowDownload) { $this.allowDownload = $Source.allowDownload }
         if ($null -ne $Source.allowUpload) { $this.allowUpload = $Source.allowUpload }
-        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { [AssetResponseDto]::new($_) }) }
+        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { if ($null -eq $_) { $null } else { [AssetResponseDto]::new($_) } }) }
         if ($null -ne $Source.createdAt) { $this.createdAt = $Source.createdAt }
         if ($null -ne $Source.description) { $this.description = $Source.description }
         if ($null -ne $Source.expiresAt) { $this.expiresAt = $Source.expiresAt }
@@ -5878,6 +6018,7 @@ class SmartSearchDto
     [string]$country
     [datetime]$createdAfter
     [datetime]$createdBefore
+    [string]$cursor
     [SearchFilter]$filter
     [bool]$isEncoded
     [bool]$isFavorite
@@ -5894,7 +6035,7 @@ class SmartSearchDto
     [string[]]$personIds
     [string]$query
     [string]$queryAssetId
-    [int]$rating
+    [Nullable[int]]$rating
     [int]$size
     [string]$state
     [string[]]$tagIds
@@ -5920,6 +6061,7 @@ class SmartSearchDto
         if ($null -ne $Source.country) { $this.country = $Source.country }
         if ($null -ne $Source.createdAfter) { $this.createdAfter = $Source.createdAfter }
         if ($null -ne $Source.createdBefore) { $this.createdBefore = $Source.createdBefore }
+        if ($null -ne $Source.cursor) { $this.cursor = $Source.cursor }
         if ($null -ne $Source.filter) { $this.filter = [SearchFilter]::new($Source.filter) }
         if ($null -ne $Source.isEncoded) { $this.isEncoded = $Source.isEncoded }
         if ($null -ne $Source.isFavorite) { $this.isFavorite = $Source.isFavorite }
@@ -5979,7 +6121,7 @@ class StackResponseDto
 
     StackResponseDto([object]$Source)
     {
-        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { [AssetResponseDto]::new($_) }) }
+        if ($null -ne $Source.assets) { $this.assets = @($Source.assets | ForEach-Object { if ($null -eq $_) { $null } else { [AssetResponseDto]::new($_) } }) }
         if ($null -ne $Source.id) { $this.id = $Source.id }
         if ($null -ne $Source.primaryAssetId) { $this.primaryAssetId = $Source.primaryAssetId }
     }
@@ -6024,7 +6166,7 @@ class StatisticsSearchDto
     [string]$model
     [string]$ocr
     [string[]]$personIds
-    [int]$rating
+    [Nullable[int]]$rating
     [string]$state
     [string[]]$tagIds
     [datetime]$takenAfter
@@ -6071,6 +6213,78 @@ class StatisticsSearchDto
         if ($null -ne $Source.updatedAfter) { $this.updatedAfter = $Source.updatedAfter }
         if ($null -ne $Source.updatedBefore) { $this.updatedBefore = $Source.updatedBefore }
         if ($null -ne $Source.visibility) { $this.visibility = $Source.visibility }
+    }
+}
+
+class StorageTemplatePresetDto
+{
+    [string]$preview
+    [string]$template
+
+    StorageTemplatePresetDto()
+    {
+    }
+
+    StorageTemplatePresetDto([object]$Source)
+    {
+        if ($null -ne $Source.preview) { $this.preview = $Source.preview }
+        if ($null -ne $Source.template) { $this.template = $Source.template }
+    }
+}
+
+class StorageTemplateOptionsResponseDto
+{
+    [string[]]$dayOptions
+    [string[]]$hourOptions
+    [string[]]$minuteOptions
+    [string[]]$monthOptions
+    [StorageTemplatePresetDto[]]$presets
+    [string[]]$secondOptions
+    [string[]]$weekOptions
+    [string[]]$yearOptions
+
+    StorageTemplateOptionsResponseDto()
+    {
+    }
+
+    StorageTemplateOptionsResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.dayOptions) { $this.dayOptions = $Source.dayOptions }
+        if ($null -ne $Source.hourOptions) { $this.hourOptions = $Source.hourOptions }
+        if ($null -ne $Source.minuteOptions) { $this.minuteOptions = $Source.minuteOptions }
+        if ($null -ne $Source.monthOptions) { $this.monthOptions = $Source.monthOptions }
+        if ($null -ne $Source.presets) { $this.presets = @($Source.presets | ForEach-Object { if ($null -eq $_) { $null } else { [StorageTemplatePresetDto]::new($_) } }) }
+        if ($null -ne $Source.secondOptions) { $this.secondOptions = $Source.secondOptions }
+        if ($null -ne $Source.weekOptions) { $this.weekOptions = $Source.weekOptions }
+        if ($null -ne $Source.yearOptions) { $this.yearOptions = $Source.yearOptions }
+    }
+}
+
+class StorageTemplatePreviewDto
+{
+    [string]$template
+
+    StorageTemplatePreviewDto()
+    {
+    }
+
+    StorageTemplatePreviewDto([object]$Source)
+    {
+        if ($null -ne $Source.template) { $this.template = $Source.template }
+    }
+}
+
+class StorageTemplatePreviewResponseDto
+{
+    [string]$preview
+
+    StorageTemplatePreviewResponseDto()
+    {
+    }
+
+    StorageTemplatePreviewResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.preview) { $this.preview = $Source.preview }
     }
 }
 
@@ -6278,6 +6492,41 @@ class SyncAlbumV2
     }
 }
 
+class SyncAlbumV3
+{
+    [datetime]$createdAt
+    [string]$description
+    [string]$id
+    [bool]$isActivityEnabled
+    [bool]$isPinned
+    [string]$name
+    [string]$order
+    [string]$thumbnailAssetId
+    [datetime]$updatedAt
+
+    SyncAlbumV3()
+    {
+    }
+
+    SyncAlbumV3([object]$Source)
+    {
+        if ($null -ne $Source.createdAt) { $this.createdAt = $Source.createdAt }
+        if ($null -ne $Source.description) { $this.description = $Source.description }
+        if ($null -ne $Source.id) { $this.id = $Source.id }
+        if ($null -ne $Source.isActivityEnabled) { $this.isActivityEnabled = $Source.isActivityEnabled }
+        if ($null -ne $Source.isPinned) { $this.isPinned = $Source.isPinned }
+        if ($null -ne $Source.name) { $this.name = $Source.name }
+        if ($null -ne $Source.order) { $this.order = $Source.order }
+        if ($null -ne $Source.thumbnailAssetId) { $this.thumbnailAssetId = $Source.thumbnailAssetId }
+        if ($null -ne $Source.updatedAt) { $this.updatedAt = $Source.updatedAt }
+    }
+
+    [string] ToString()
+    {
+        return $this.id
+    }
+}
+
 class SyncAssetDeleteV1
 {
     [string]$assetId
@@ -6338,26 +6587,26 @@ class SyncAssetExifV1
     [string]$assetId
     [string]$city
     [string]$country
-    [datetime]$dateTimeOriginal
+    [Nullable[datetime]]$dateTimeOriginal
     [string]$description
-    [long]$exifImageHeight
-    [long]$exifImageWidth
+    [Nullable[long]]$exifImageHeight
+    [Nullable[long]]$exifImageWidth
     [string]$exposureTime
-    [double]$fNumber
-    [long]$fileSizeInByte
-    [double]$focalLength
-    [double]$fps
-    [long]$iso
-    [double]$latitude
+    [Nullable[double]]$fNumber
+    [Nullable[long]]$fileSizeInByte
+    [Nullable[double]]$focalLength
+    [Nullable[double]]$fps
+    [Nullable[long]]$iso
+    [Nullable[double]]$latitude
     [string]$lensModel
-    [double]$longitude
+    [Nullable[double]]$longitude
     [string]$make
     [string]$model
-    [datetime]$modifyDate
+    [Nullable[datetime]]$modifyDate
     [string]$orientation
     [string]$profileDescription
     [string]$projectionType
-    [long]$rating
+    [Nullable[long]]$rating
     [string]$state
     [string]$timeZone
 
@@ -6453,7 +6702,7 @@ class SyncAssetFaceV3
     [long]$boundingBoxX2
     [long]$boundingBoxY1
     [long]$boundingBoxY2
-    [datetime]$deletedAt
+    [Nullable[datetime]]$deletedAt
     [string]$id
     [long]$imageHeight
     [long]$imageWidth
@@ -6592,25 +6841,25 @@ class SyncAssetOcrV1
 class SyncAssetV1
 {
     [string]$checksum
-    [datetime]$createdAt
-    [datetime]$deletedAt
+    [Nullable[datetime]]$createdAt
+    [Nullable[datetime]]$deletedAt
     [string]$duration
-    [datetime]$fileCreatedAt
-    [datetime]$fileModifiedAt
-    [long]$height
+    [Nullable[datetime]]$fileCreatedAt
+    [Nullable[datetime]]$fileModifiedAt
+    [Nullable[long]]$height
     [string]$id
     [bool]$isEdited
     [bool]$isFavorite
     [string]$libraryId
     [string]$livePhotoVideoId
-    [datetime]$localDateTime
+    [Nullable[datetime]]$localDateTime
     [string]$originalFileName
     [string]$ownerId
     [string]$stackId
     [string]$thumbhash
     [string]$type
     [string]$visibility
-    [long]$width
+    [Nullable[long]]$width
 
     SyncAssetV1()
     {
@@ -6649,25 +6898,25 @@ class SyncAssetV1
 class SyncAssetV2
 {
     [string]$checksum
-    [datetime]$createdAt
-    [datetime]$deletedAt
-    [int]$duration
-    [datetime]$fileCreatedAt
-    [datetime]$fileModifiedAt
-    [long]$height
+    [Nullable[datetime]]$createdAt
+    [Nullable[datetime]]$deletedAt
+    [Nullable[int]]$duration
+    [Nullable[datetime]]$fileCreatedAt
+    [Nullable[datetime]]$fileModifiedAt
+    [Nullable[long]]$height
     [string]$id
     [bool]$isEdited
     [bool]$isFavorite
     [string]$libraryId
     [string]$livePhotoVideoId
-    [datetime]$localDateTime
+    [Nullable[datetime]]$localDateTime
     [string]$originalFileName
     [string]$ownerId
     [string]$stackId
     [string]$thumbhash
     [string]$type
     [string]$visibility
-    [long]$width
+    [Nullable[long]]$width
 
     SyncAssetV2()
     {
@@ -6706,7 +6955,7 @@ class SyncAssetV2
 class SyncAuthUserV1
 {
     [string]$avatarColor
-    [datetime]$deletedAt
+    [Nullable[datetime]]$deletedAt
     [string]$email
     [bool]$hasProfileImage
     [string]$id
@@ -6715,7 +6964,7 @@ class SyncAuthUserV1
     [string]$oauthId
     [string]$pinCode
     [datetime]$profileChangedAt
-    [long]$quotaSizeInBytes
+    [Nullable[long]]$quotaSizeInBytes
     [long]$quotaUsageInBytes
     [string]$storageLabel
 
@@ -6749,7 +6998,7 @@ class SyncAuthUserV1
 class SyncAuthUserV2
 {
     [string]$avatarColor
-    [datetime]$deletedAt
+    [Nullable[datetime]]$deletedAt
     [string]$email
     [bool]$hasProfileImage
     [string]$id
@@ -6758,7 +7007,7 @@ class SyncAuthUserV2
     [string]$oauthId
     [string]$pinCode
     [datetime]$profileChangedAt
-    [long]$quotaSizeInBytes
+    [Nullable[long]]$quotaSizeInBytes
     [long]$quotaUsageInBytes
     [string]$storageLabel
 
@@ -6851,14 +7100,14 @@ class SyncMemoryV1
 {
     [datetime]$createdAt
     [object]$data
-    [datetime]$deletedAt
-    [datetime]$hideAt
+    [Nullable[datetime]]$deletedAt
+    [Nullable[datetime]]$hideAt
     [string]$id
     [bool]$isSaved
     [datetime]$memoryAt
     [string]$ownerId
-    [datetime]$seenAt
-    [datetime]$showAt
+    [Nullable[datetime]]$seenAt
+    [Nullable[datetime]]$showAt
     [string]$type
     [datetime]$updatedAt
 
@@ -6892,14 +7141,14 @@ class SyncMemoryV2
 {
     [datetime]$createdAt
     [object]$data
-    [datetime]$deletedAt
-    [datetime]$hideAt
+    [Nullable[datetime]]$deletedAt
+    [Nullable[datetime]]$hideAt
     [string]$id
     [bool]$isSaved
     [datetime]$memoryAt
     [string]$ownerId
-    [datetime]$seenAt
-    [datetime]$showAt
+    [Nullable[datetime]]$seenAt
+    [Nullable[datetime]]$showAt
     [string]$type
     [datetime]$updatedAt
 
@@ -6963,6 +7212,20 @@ class SyncPartnerV1
     }
 }
 
+class SyncPendingResetV1
+{
+    [string]$type
+
+    SyncPendingResetV1()
+    {
+    }
+
+    SyncPendingResetV1([object]$Source)
+    {
+        if ($null -ne $Source.type) { $this.type = $Source.type }
+    }
+}
+
 class SyncPersonDeleteV1
 {
     [string]$personId
@@ -6979,7 +7242,7 @@ class SyncPersonDeleteV1
 
 class SyncPersonV1
 {
-    [datetime]$birthDate
+    [Nullable[datetime]]$birthDate
     [string]$color
     [datetime]$createdAt
     [string]$faceAssetId
@@ -7134,7 +7397,7 @@ class SyncUserMetadataV1
 class SyncUserV1
 {
     [string]$avatarColor
-    [datetime]$deletedAt
+    [Nullable[datetime]]$deletedAt
     [string]$email
     [bool]$hasProfileImage
     [string]$id
@@ -7235,6 +7498,36 @@ class TagCreateDto
         if ($null -ne $Source.color) { $this.color = $Source.color }
         if ($null -ne $Source.name) { $this.name = $Source.name }
         if ($null -ne $Source.parentId) { $this.parentId = $Source.parentId }
+    }
+}
+
+class TagsForAssetsDto
+{
+    [string[]]$assetIds
+
+    TagsForAssetsDto()
+    {
+    }
+
+    TagsForAssetsDto([object]$Source)
+    {
+        if ($null -ne $Source.assetIds) { $this.assetIds = $Source.assetIds }
+    }
+}
+
+class TagsForAssetsResponseDto
+{
+    [string[]]$assetIds
+    [string]$tagId
+
+    TagsForAssetsResponseDto()
+    {
+    }
+
+    TagsForAssetsResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.assetIds) { $this.assetIds = $Source.assetIds }
+        if ($null -ne $Source.tagId) { $this.tagId = $Source.tagId }
     }
 }
 
@@ -7349,20 +7642,20 @@ class TimeBucketAssetResponseDto
     [string[]]$city
     [string[]]$country
     [string[]]$createdAt
-    [int[]]$duration
+    [Nullable[int][]]$duration
     [string[]]$fileCreatedAt
     [string[]]$id
     [bool[]]$isFavorite
     [bool[]]$isImage
     [bool[]]$isTrashed
-    [double[]]$latitude
+    [Nullable[double][]]$latitude
     [string[]]$livePhotoVideoId
     [double[]]$localOffsetHours
-    [double[]]$longitude
+    [Nullable[double][]]$longitude
     [string[]]$ownerId
     [string[]]$projectionType
     [double[]]$ratio
-    [string[]]$stack
+    [string[][]]$stack
     [string[]]$thumbhash
     [string[]]$visibility
 
@@ -7430,6 +7723,7 @@ class UpdateAlbumDto
     [string]$albumThumbnailAssetId
     [string]$description
     [bool]$isActivityEnabled
+    [bool]$isPinned
     [string]$order
 
     UpdateAlbumDto()
@@ -7442,6 +7736,7 @@ class UpdateAlbumDto
         if ($null -ne $Source.albumThumbnailAssetId) { $this.albumThumbnailAssetId = $Source.albumThumbnailAssetId }
         if ($null -ne $Source.description) { $this.description = $Source.description }
         if ($null -ne $Source.isActivityEnabled) { $this.isActivityEnabled = $Source.isActivityEnabled }
+        if ($null -ne $Source.isPinned) { $this.isPinned = $Source.isPinned }
         if ($null -ne $Source.order) { $this.order = $Source.order }
     }
 }
@@ -7468,7 +7763,7 @@ class UpdateAssetDto
     [double]$latitude
     [string]$livePhotoVideoId
     [double]$longitude
-    [int]$rating
+    [Nullable[int]]$rating
     [string]$visibility
 
     UpdateAssetDto()
@@ -7506,6 +7801,32 @@ class UpdateLibraryDto
     }
 }
 
+class UploadAssetData
+{
+    [datetime]${file-created-at}
+    [datetime]${file-modified-at}
+    [string]${i-cloud-id}
+    [bool]${is-favorite}
+    [string]${live-photo-video-id}
+    [string]${original-file-name}
+    [string]$visibility
+
+    UploadAssetData()
+    {
+    }
+
+    UploadAssetData([object]$Source)
+    {
+        if ($null -ne $Source.'file-created-at') { $this.'file-created-at' = $Source.'file-created-at' }
+        if ($null -ne $Source.'file-modified-at') { $this.'file-modified-at' = $Source.'file-modified-at' }
+        if ($null -ne $Source.'i-cloud-id') { $this.'i-cloud-id' = $Source.'i-cloud-id' }
+        if ($null -ne $Source.'is-favorite') { $this.'is-favorite' = $Source.'is-favorite' }
+        if ($null -ne $Source.'live-photo-video-id') { $this.'live-photo-video-id' = $Source.'live-photo-video-id' }
+        if ($null -ne $Source.'original-file-name') { $this.'original-file-name' = $Source.'original-file-name' }
+        if ($null -ne $Source.visibility) { $this.visibility = $Source.visibility }
+    }
+}
+
 class UserAdminCreateDto
 {
     [string]$avatarColor
@@ -7515,7 +7836,7 @@ class UserAdminCreateDto
     [bool]$notify
     [string]$password
     [string]$pinCode
-    [long]$quotaSizeInBytes
+    [Nullable[long]]$quotaSizeInBytes
     [bool]$shouldChangePassword
     [string]$storageLabel
 
@@ -7552,22 +7873,40 @@ class UserAdminDeleteDto
     }
 }
 
+class UserLicense
+{
+    [datetime]$activatedAt
+    [string]$activationKey
+    [string]$licenseKey
+
+    UserLicense()
+    {
+    }
+
+    UserLicense([object]$Source)
+    {
+        if ($null -ne $Source.activatedAt) { $this.activatedAt = $Source.activatedAt }
+        if ($null -ne $Source.activationKey) { $this.activationKey = $Source.activationKey }
+        if ($null -ne $Source.licenseKey) { $this.licenseKey = $Source.licenseKey }
+    }
+}
+
 class UserAdminResponseDto
 {
     [string]$avatarColor
     [string]$clusterGroupId
     [datetime]$createdAt
-    [datetime]$deletedAt
+    [Nullable[datetime]]$deletedAt
     [string]$email
     [string]$id
     [bool]$isAdmin
-    [object]$license
+    [UserLicense]$license
     [string]$name
     [string]$oauthId
     [datetime]$profileChangedAt
     [string]$profileImagePath
-    [long]$quotaSizeInBytes
-    [long]$quotaUsageInBytes
+    [Nullable[long]]$quotaSizeInBytes
+    [Nullable[long]]$quotaUsageInBytes
     [bool]$shouldChangePassword
     [string]$status
     [string]$storageLabel
@@ -7586,7 +7925,7 @@ class UserAdminResponseDto
         if ($null -ne $Source.email) { $this.email = $Source.email }
         if ($null -ne $Source.id) { $this.id = $Source.id }
         if ($null -ne $Source.isAdmin) { $this.isAdmin = $Source.isAdmin }
-        if ($null -ne $Source.license) { $this.license = $Source.license }
+        if ($null -ne $Source.license) { $this.license = [UserLicense]::new($Source.license) }
         if ($null -ne $Source.name) { $this.name = $Source.name }
         if ($null -ne $Source.oauthId) { $this.oauthId = $Source.oauthId }
         if ($null -ne $Source.profileChangedAt) { $this.profileChangedAt = $Source.profileChangedAt }
@@ -7613,7 +7952,7 @@ class UserAdminUpdateDto
     [string]$name
     [string]$password
     [string]$pinCode
-    [long]$quotaSizeInBytes
+    [Nullable[long]]$quotaSizeInBytes
     [bool]$shouldChangePassword
     [string]$storageLabel
 
@@ -7632,6 +7971,20 @@ class UserAdminUpdateDto
         if ($null -ne $Source.quotaSizeInBytes) { $this.quotaSizeInBytes = $Source.quotaSizeInBytes }
         if ($null -ne $Source.shouldChangePassword) { $this.shouldChangePassword = $Source.shouldChangePassword }
         if ($null -ne $Source.storageLabel) { $this.storageLabel = $Source.storageLabel }
+    }
+}
+
+class UserConfigAppriseDto
+{
+    [bool]$enabled
+
+    UserConfigAppriseDto()
+    {
+    }
+
+    UserConfigAppriseDto([object]$Source)
+    {
+        if ($null -ne $Source.enabled) { $this.enabled = $Source.enabled }
     }
 }
 
@@ -7827,6 +8180,7 @@ class UserConfigSmtpDto
 
 class UserConfigNotificationsDto
 {
+    [UserConfigAppriseDto]$apprise
     [UserConfigSmtpDto]$smtp
 
     UserConfigNotificationsDto()
@@ -7835,6 +8189,7 @@ class UserConfigNotificationsDto
 
     UserConfigNotificationsDto([object]$Source)
     {
+        if ($null -ne $Source.apprise) { $this.apprise = [UserConfigAppriseDto]::new($Source.apprise) }
         if ($null -ne $Source.smtp) { $this.smtp = [UserConfigSmtpDto]::new($Source.smtp) }
     }
 }
@@ -7985,27 +8340,10 @@ class UserConfigDto
     }
 }
 
-class UserLicense
-{
-    [datetime]$activatedAt
-    [string]$activationKey
-    [string]$licenseKey
-
-    UserLicense()
-    {
-    }
-
-    UserLicense([object]$Source)
-    {
-        if ($null -ne $Source.activatedAt) { $this.activatedAt = $Source.activatedAt }
-        if ($null -ne $Source.activationKey) { $this.activationKey = $Source.activationKey }
-        if ($null -ne $Source.licenseKey) { $this.licenseKey = $Source.licenseKey }
-    }
-}
-
 class UserPreferencesResponseDto
 {
     [AlbumsResponse]$albums
+    [AppriseNotificationsResponse]$appriseNotifications
     [CastResponse]$cast
     [DownloadResponse]$download
     [EmailNotificationsResponse]$emailNotifications
@@ -8025,6 +8363,7 @@ class UserPreferencesResponseDto
     UserPreferencesResponseDto([object]$Source)
     {
         if ($null -ne $Source.albums) { $this.albums = [AlbumsResponse]::new($Source.albums) }
+        if ($null -ne $Source.appriseNotifications) { $this.appriseNotifications = [AppriseNotificationsResponse]::new($Source.appriseNotifications) }
         if ($null -ne $Source.cast) { $this.cast = [CastResponse]::new($Source.cast) }
         if ($null -ne $Source.download) { $this.download = [DownloadResponse]::new($Source.download) }
         if ($null -ne $Source.emailNotifications) { $this.emailNotifications = [EmailNotificationsResponse]::new($Source.emailNotifications) }
@@ -8042,6 +8381,7 @@ class UserPreferencesResponseDto
 class UserPreferencesUpdateDto
 {
     [AlbumsUpdate]$albums
+    [AppriseNotificationsUpdate]$appriseNotifications
     [AvatarUpdate]$avatar
     [CastUpdate]$cast
     [DownloadUpdate]$download
@@ -8062,6 +8402,7 @@ class UserPreferencesUpdateDto
     UserPreferencesUpdateDto([object]$Source)
     {
         if ($null -ne $Source.albums) { $this.albums = [AlbumsUpdate]::new($Source.albums) }
+        if ($null -ne $Source.appriseNotifications) { $this.appriseNotifications = [AppriseNotificationsUpdate]::new($Source.appriseNotifications) }
         if ($null -ne $Source.avatar) { $this.avatar = [AvatarUpdate]::new($Source.avatar) }
         if ($null -ne $Source.cast) { $this.cast = [CastUpdate]::new($Source.cast) }
         if ($null -ne $Source.download) { $this.download = [DownloadUpdate]::new($Source.download) }
@@ -8082,7 +8423,6 @@ class UserUpdateMeDto
     [string]$avatarColor
     [string]$email
     [string]$name
-    [string]$password
 
     UserUpdateMeDto()
     {
@@ -8093,7 +8433,6 @@ class UserUpdateMeDto
         if ($null -ne $Source.avatarColor) { $this.avatarColor = $Source.avatarColor }
         if ($null -ne $Source.email) { $this.email = $Source.email }
         if ($null -ne $Source.name) { $this.name = $Source.name }
-        if ($null -ne $Source.password) { $this.password = $Source.password }
     }
 }
 
@@ -8155,7 +8494,51 @@ class ValidateLibraryResponseDto
 
     ValidateLibraryResponseDto([object]$Source)
     {
-        if ($null -ne $Source.importPaths) { $this.importPaths = @($Source.importPaths | ForEach-Object { [ValidateLibraryImportPathResponseDto]::new($_) }) }
+        if ($null -ne $Source.importPaths) { $this.importPaths = @($Source.importPaths | ForEach-Object { if ($null -eq $_) { $null } else { [ValidateLibraryImportPathResponseDto]::new($_) } }) }
+    }
+}
+
+class ValidationIssueDto
+{
+    [string]$code
+    [bool]$exact
+    [string]$format
+    [bool]$inclusive
+    [double]$maximum
+    [string]$message
+    [double]$minimum
+    [string[]]$path
+
+    ValidationIssueDto()
+    {
+    }
+
+    ValidationIssueDto([object]$Source)
+    {
+        if ($null -ne $Source.code) { $this.code = $Source.code }
+        if ($null -ne $Source.exact) { $this.exact = $Source.exact }
+        if ($null -ne $Source.format) { $this.format = $Source.format }
+        if ($null -ne $Source.inclusive) { $this.inclusive = $Source.inclusive }
+        if ($null -ne $Source.maximum) { $this.maximum = $Source.maximum }
+        if ($null -ne $Source.message) { $this.message = $Source.message }
+        if ($null -ne $Source.minimum) { $this.minimum = $Source.minimum }
+        if ($null -ne $Source.path) { $this.path = $Source.path }
+    }
+}
+
+class ValidationErrorResponseDto
+{
+    [ValidationIssueDto[]]$errors
+    [string]$message
+
+    ValidationErrorResponseDto()
+    {
+    }
+
+    ValidationErrorResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.errors) { $this.errors = @($Source.errors | ForEach-Object { if ($null -eq $_) { $null } else { [ValidationIssueDto]::new($_) } }) }
+        if ($null -ne $Source.message) { $this.message = $Source.message }
     }
 }
 
@@ -8212,7 +8595,7 @@ class WorkflowCreateDto
         if ($null -ne $Source.enabled) { $this.enabled = $Source.enabled }
         if ($null -ne $Source.logging) { $this.logging = $Source.logging }
         if ($null -ne $Source.name) { $this.name = $Source.name }
-        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { [WorkflowStepDto]::new($_) }) }
+        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { if ($null -eq $_) { $null } else { [WorkflowStepDto]::new($_) } }) }
         if ($null -ne $Source.trigger) { $this.trigger = $Source.trigger }
     }
 }
@@ -8268,7 +8651,7 @@ class WorkflowResponseDto
         if ($null -ne $Source.id) { $this.id = $Source.id }
         if ($null -ne $Source.logging) { $this.logging = $Source.logging }
         if ($null -ne $Source.name) { $this.name = $Source.name }
-        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { [WorkflowStepDto]::new($_) }) }
+        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { if ($null -eq $_) { $null } else { [WorkflowStepDto]::new($_) } }) }
         if ($null -ne $Source.trigger) { $this.trigger = $Source.trigger }
         if ($null -ne $Source.updatedAt) { $this.updatedAt = $Source.updatedAt }
     }
@@ -8312,7 +8695,7 @@ class WorkflowShareResponseDto
     {
         if ($null -ne $Source.description) { $this.description = $Source.description }
         if ($null -ne $Source.name) { $this.name = $Source.name }
-        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { [WorkflowShareStepDto]::new($_) }) }
+        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { if ($null -eq $_) { $null } else { [WorkflowShareStepDto]::new($_) } }) }
         if ($null -ne $Source.trigger) { $this.trigger = $Source.trigger }
     }
 }
@@ -8352,7 +8735,7 @@ class WorkflowUpdateDto
         if ($null -ne $Source.enabled) { $this.enabled = $Source.enabled }
         if ($null -ne $Source.logging) { $this.logging = $Source.logging }
         if ($null -ne $Source.name) { $this.name = $Source.name }
-        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { [WorkflowStepDto]::new($_) }) }
+        if ($null -ne $Source.steps) { $this.steps = @($Source.steps | ForEach-Object { if ($null -eq $_) { $null } else { [WorkflowStepDto]::new($_) } }) }
         if ($null -ne $Source.trigger) { $this.trigger = $Source.trigger }
     }
 }
