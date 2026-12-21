@@ -1377,9 +1377,9 @@ InModuleScope $ProjectName {
                 { New-IMAPIKey -Name 'Invalid Permission' -Permission 'invalid.permission' } | Should -Throw
             }
 
-            It 'Should match the 3.4.0 permission enum exactly' {
+            It 'Should match the 4.0.0 permission enum exactly' {
                 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-                $Spec = Get-Content -Raw -LiteralPath (Join-Path $Root 'api\api.3.4.0.json') | ConvertFrom-Json
+                $Spec = Get-Content -Raw -LiteralPath (Join-Path $Root 'api\api.4.0.0.json') | ConvertFrom-Json
                 $Validation = (Get-Command New-IMAPIKey).Parameters['Permission'].Attributes |
                     Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] }
                 $Differences = Compare-Object @($Spec.components.schemas.Permission.enum) @($Validation.ValidValues)
@@ -9526,6 +9526,28 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Get-IMUser' -Tag 'Unit', 'Get-IMUser' {
+        It 'Should return all admin response fields for the current user' {
+            $ExpectedSession = [System.Runtime.Serialization.FormatterServices]::GetUninitializedObject([ImmichSession])
+            Mock Invoke-ImmichApiGetMyUser -ModuleName PSImmich {
+                return [pscustomobject]@{
+                    id = 'bde7ceba-f301-4e9e-87a2-163937a2a3db'; email = 'me@example.com'
+                    name = $null; isAdmin = $true; status = 'active'; quotaSizeInBytes = 4294967296
+                    storageLabel = 'photos'; quotaUsageInBytes = 123
+                }
+            }
+            $Result = Get-IMUser -Me -Session $ExpectedSession
+            $Result.GetType().Name | Should -Be 'UserAdminResponseDto'
+            $Result.isAdmin | Should -BeTrue
+            $Result.status | Should -Be 'active'
+            $Result.quotaSizeInBytes | Should -Be 4294967296
+            $Result.quotaUsageInBytes | Should -Be 123
+            $Result.storageLabel | Should -Be 'photos'
+            $Result.name | Should -BeNullOrEmpty
+            Should -Invoke Invoke-ImmichApiGetMyUser -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $ImmichSession -eq $ExpectedSession
+            }
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiSearchUsersAdmin {
                 return @(
@@ -9589,6 +9611,25 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMUser' -Tag 'Unit', 'New-IMUser' {
+        It 'Should preserve nullable quota and storage label values' {
+            New-IMUser -Email 'nullable@example.com' -Name 'Nullable' -QuotaSizeInBytes $null -StorageLabel $null | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('quotaSizeInBytes') -and $null -eq $Body.quotaSizeInBytes -and
+                $Body.ContainsKey('storageLabel') -and $null -eq $Body.storageLabel
+            }
+        }
+
+        It 'Should preserve a zero quota and reject invalid quota or label values' {
+            New-IMUser -Email 'zero@example.com' -Name 'Zero' -QuotaSizeInBytes 0 -StorageLabel '' | Out-Null
+            Should -Invoke Invoke-ImmichApiCreateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('quotaSizeInBytes') -and $Body.quotaSizeInBytes -eq 0 -and
+                $Body.ContainsKey('storageLabel') -and $Body.storageLabel -ceq ''
+            }
+            { New-IMUser -Email 'bad@example.com' -Name 'Bad' -QuotaSizeInBytes -1 } | Should -Throw
+            { New-IMUser -Email 'bad@example.com' -Name 'Bad' -StorageLabel @{} } | Should -Throw '*string or null*'
+            Should -Invoke Invoke-ImmichApiCreateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateUserAdmin {
                 return [PSCustomObject]@{ id = 'new-user-guid'; email = 'new@example.com'; name = 'New User' }
@@ -9660,6 +9701,21 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'Set-IMUser' -Tag 'Unit', 'Set-IMUser' {
+        It 'Should clear nullable quota and storage label values through the pipeline' {
+            'bde7ceba-f301-4e9e-87a2-163937a2a3db' |
+                Set-IMUser -QuotaSizeInBytes $null -StorageLabel $null -Confirm:$false | Out-Null
+            Should -Invoke Invoke-ImmichApiUpdateUserAdmin -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Body.ContainsKey('quotaSizeInBytes') -and $null -eq $Body.quotaSizeInBytes -and
+                $Body.ContainsKey('storageLabel') -and $null -eq $Body.storageLabel
+            }
+        }
+
+        It 'Should reject an excessive quota and a non-string storage label before updating' {
+            { Set-IMUser -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -QuotaSizeInBytes 9007199254740992 -Confirm:$false } | Should -Throw
+            { Set-IMUser -Id 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -StorageLabel @{} -Confirm:$false } | Should -Throw '*string or null*'
+            Should -Invoke Invoke-ImmichApiUpdateUserAdmin -ModuleName PSImmich -Exactly 0 -Scope It
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiUpdateUserAdmin {
                 return [PSCustomObject]@{ id = 'updated-user-guid'; name = 'Updated Name' }

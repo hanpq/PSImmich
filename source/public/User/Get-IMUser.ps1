@@ -12,7 +12,7 @@
     .PARAMETER IncludeDeleted
         Include deleted users in results.
     .PARAMETER Me
-        Retrieve current user's information.
+        Retrieve the current user's full UserAdminResponseDto, including status, administrator and quota fields.
     .EXAMPLE
         Get-IMUser -Me
 
@@ -61,7 +61,7 @@
             }
             'me'
             {
-                Invoke-ImmichApiGetMyUser -ImmichSession $Session | ForEach-Object { [UserResponseDto]::new($PSItem) }
+                Invoke-ImmichApiGetMyUser -ImmichSession $Session | ForEach-Object { [UserAdminResponseDto]::new($PSItem) }
             }
         }
     }
