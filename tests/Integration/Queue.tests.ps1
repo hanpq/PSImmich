@@ -111,7 +111,7 @@ Describe 'Queue' -Tag 'Integration' {
             }
         }
 
-        It -Name 'Should filter jobs by status <_>' -ForEach @('waiting', 'active', 'completed', 'failed', 'delayed', 'paused') {
+        It -Name 'Should filter jobs by status <_>' -ForEach @('waiting', 'active', 'completed', 'failed', 'delayed') {
             { Get-IMQueueJob -Name 'thumbnailGeneration' -Status $_ } | Should -Not -Throw
         }
 
@@ -123,8 +123,8 @@ Describe 'Queue' -Tag 'Integration' {
             { Get-IMQueueJob -Name 'notAQueue' } | Should -Throw
         }
 
-        It -Name 'Should throw for a status outside the allowed set' {
-            { Get-IMQueueJob -Name 'thumbnailGeneration' -Status 'notAStatus' } | Should -Throw
+        It -Name 'Should reject unsupported status <_>' -ForEach @('notAStatus', 'paused') {
+            { Get-IMQueueJob -Name 'thumbnailGeneration' -Status $_ } | Should -Throw
         }
     }
 }

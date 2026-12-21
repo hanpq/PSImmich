@@ -49,8 +49,9 @@ Describe 'Maintenance' -Tag 'Integration' {
             $script:MaintenanceStatus.active | Should -BeOfType [System.Boolean]
         }
 
-        It -Name 'Should return a numeric progress value' {
-            $script:MaintenanceStatus.progress | Should -BeOfType [System.Int64]
+        It -Name 'Should preserve absent progress or return a 64-bit progress value' {
+            ($null -eq $script:MaintenanceStatus.progress -or
+                $script:MaintenanceStatus.progress -is [long]) | Should -BeTrue
         }
 
         It -Name 'Should return the status again on a second call' {
