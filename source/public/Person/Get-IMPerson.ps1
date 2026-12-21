@@ -5,6 +5,7 @@
         Retrieves person records from face recognition.
     .DESCRIPTION
         Gets people identified by Immich's face recognition with optional filtering and statistics.
+        Listing people retrieves all pages.
     .PARAMETER Session
         Optional session object for multi-instance connections.
     .PARAMETER Id
@@ -50,9 +51,14 @@
         {
             'list'
             {
-                $ApiArguments = @{ ImmichSession = $Session }
+                $ApiArguments = @{ ImmichSession = $Session; Page = 1 }
                 if ($PSBoundParameters.ContainsKey('WithHidden')) { $ApiArguments.WithHidden = $WithHidden.IsPresent }
-                Invoke-ImmichApiGetAllPeople @ApiArguments | ForEach-Object { [PeopleResponseDto]::new($PSItem).people }
+                do
+                {
+                    $Response = Invoke-ImmichApiGetAllPeople @ApiArguments
+                    [PeopleResponseDto]::new($Response).people
+                    $ApiArguments.Page++
+                } while ($Response.hasNextPage)
             }
             'id'
             {

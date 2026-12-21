@@ -5469,6 +5469,10 @@ InModuleScope $ProjectName {
         }
     }
     Describe 'New-IMLibrary' -Tag 'Unit', 'New-IMLibrary' {
+        It 'Should require the owner identifier' {
+            (Get-Command New-IMLibrary).Parameters['OwnerId'].ParameterSets.Values.IsMandatory | Should -Contain $true
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiCreateLibrary -ModuleName PSImmich {
                 return [PSCustomObject]@{
@@ -5525,13 +5529,13 @@ InModuleScope $ProjectName {
 
         Context 'Library Creation' {
             It 'Should create library with minimal parameters' {
-                $result = New-IMLibrary -Name 'Test Library'
+                $result = New-IMLibrary -Name 'Test Library' -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 Should -Invoke Invoke-ImmichApiCreateLibrary -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $Body.name -eq 'Test Library' -and
                     -not $Body.ContainsKey('importPaths') -and
                     -not $Body.ContainsKey('exclusionPatterns') -and
-                    -not $Body.ContainsKey('ownerId')
+                    $Body.ownerId -eq 'a1b2c3d4-e5f6-4789-a012-123456789abc'
                 }
                 $result.name | Should -Be 'Test Library'
             }
@@ -5555,7 +5559,7 @@ InModuleScope $ProjectName {
 
             It 'Should handle ImportPaths array parameter' {
                 $importPaths = @('/photos', '/videos', '/documents')
-                New-IMLibrary -Name 'Multi-Path Library' -ImportPaths $importPaths
+                New-IMLibrary -Name 'Multi-Path Library' -ImportPaths $importPaths -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 Should -Invoke Invoke-ImmichApiCreateLibrary -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $Body.importPaths.Count -eq 3 -and
@@ -5565,7 +5569,7 @@ InModuleScope $ProjectName {
 
             It 'Should handle ExclusionPatterns array parameter' {
                 $exclusions = @('*.tmp', '*.log', '.DS_Store', 'Thumbs.db')
-                New-IMLibrary -Name 'Filtered Library' -ExclusionPatterns $exclusions
+                New-IMLibrary -Name 'Filtered Library' -ExclusionPatterns $exclusions -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 Should -Invoke Invoke-ImmichApiCreateLibrary -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $Body.exclusionPatterns.Count -eq 4 -and
@@ -5574,7 +5578,7 @@ InModuleScope $ProjectName {
             }
 
             It 'Should return created library object' {
-                $result = New-IMLibrary -Name 'Return Test'
+                $result = New-IMLibrary -Name 'Return Test' -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 $result | Should -Not -BeNullOrEmpty
                 $result.id | Should -Be 'new-library-guid-1234567890abcdef'
@@ -5592,7 +5596,7 @@ InModuleScope $ProjectName {
             }
 
             It 'Should use default session when no session parameter provided' {
-                New-IMLibrary -Name 'Session Test'
+                New-IMLibrary -Name 'Session Test' -OwnerId 'a1b2c3d4-e5f6-4789-a012-123456789abc'
 
                 Should -Invoke Invoke-ImmichApiCreateLibrary -ModuleName PSImmich -Times 1 -Exactly -Scope It -ParameterFilter {
                     $null -eq $ImmichSession
@@ -6577,6 +6581,27 @@ InModuleScope $ProjectName {
     }
 
     Describe 'Get-IMMemory' -Tag 'Unit', 'Get-IMMemory' {
+        It 'Should format list and statistics dates using the Gregorian calendar' {
+            $OriginalCulture = [Globalization.CultureInfo]::CurrentCulture
+            try
+            {
+                [Globalization.CultureInfo]::CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('th-TH')
+                $Date = [datetime]::new(2024, 1, 15, 13, 30, 0)
+                Get-IMMemory -For $Date | Out-Null
+                Get-IMMemory -Statistics -For $Date | Out-Null
+                Should -Invoke Invoke-ImmichApiSearchMemories -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $For -eq '2024-01-15'
+                }
+                Should -Invoke Invoke-ImmichApiMemoriesStatistics -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                    $For -eq '2024-01-15'
+                }
+            }
+            finally
+            {
+                [Globalization.CultureInfo]::CurrentCulture = $OriginalCulture
+            }
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiSearchMemories -ModuleName PSImmich {
                 return @(
@@ -7645,6 +7670,34 @@ InModuleScope $ProjectName {
     }
 
     Describe 'Get-IMPerson' -Tag 'Unit', 'Get-IMPerson' {
+        It 'Should retrieve every page while preserving filters and the explicit session' {
+            $ExpectedSession = [System.Runtime.Serialization.FormatterServices]::GetUninitializedObject([ImmichSession])
+            Mock Invoke-ImmichApiGetAllPeople -ModuleName PSImmich {
+                if ($Page -eq 1)
+                {
+                    return [pscustomobject]@{ people = @([pscustomobject]@{ id = 'page-one'; name = 'First' }); hasNextPage = $true }
+                }
+                return [pscustomobject]@{ people = @([pscustomobject]@{ id = 'page-two'; name = 'Second' }); hasNextPage = $false }
+            }
+            $Result = @(Get-IMPerson -WithHidden:$false -Session $ExpectedSession)
+            $Result.name | Should -Be @('First', 'Second')
+            Should -Invoke Invoke-ImmichApiGetAllPeople -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Page -eq 1 -and $WithHidden -eq $false -and $ImmichSession -eq $ExpectedSession
+            }
+            Should -Invoke Invoke-ImmichApiGetAllPeople -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter {
+                $Page -eq 2 -and $WithHidden -eq $false -and $ImmichSession -eq $ExpectedSession
+            }
+            Should -Invoke Invoke-ImmichApiGetAllPeople -ModuleName PSImmich -Exactly 2 -Scope It
+        }
+
+        It 'Should stop after an empty final people page' {
+            Mock Invoke-ImmichApiGetAllPeople -ModuleName PSImmich {
+                return [pscustomobject]@{ people = @(); hasNextPage = $false }
+            }
+            @(Get-IMPerson).Count | Should -Be 0
+            Should -Invoke Invoke-ImmichApiGetAllPeople -ModuleName PSImmich -Exactly 1 -Scope It -ParameterFilter { $Page -eq 1 }
+        }
+
         BeforeAll {
             Mock Invoke-ImmichApiGetAllPeople -ModuleName PSImmich {
                 return [PSCustomObject]@{
