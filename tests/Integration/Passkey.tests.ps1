@@ -15,9 +15,9 @@ Describe 'Passkey read operations' -Tag 'Integration', 'Get-IMPasskey' {
     BeforeAll {
         Connect-Immich -BaseURL $env:PSIMMICHURI -AccessToken $env:PSIMMICHAPIKEY
         $Version = Get-IMServer -Version
-        if ($Version.version -notmatch '^3\.4\.')
+        if ($Version.version -cne '4.0.0')
         {
-            throw 'Passkey integration tests require an Immich 3.4 server.'
+            throw 'Passkey integration tests require an Immich 4.0.0 server.'
         }
     }
 
