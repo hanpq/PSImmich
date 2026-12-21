@@ -86,6 +86,8 @@ are intentionally replaced rather than called. See the assessment for exact
 commands, contract dispositions and limited live-test evidence.
 
 - Search supports cursor-based paging. Person birth dates use `YYYY-MM-DD`.
+- Largest-asset queries include timeline and archived assets, excluding hidden
+  and locked assets so vault elevation is not required.
 - Multipart asset uploads remain supported; the resumable upload protocol and
   interactive app-code login are excluded.
 - `Get-IMServer -ConfigurationFields` shows configuration sources and editability.

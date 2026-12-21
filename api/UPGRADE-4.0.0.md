@@ -3,9 +3,10 @@
 ## Status and inputs
 
 Ready for maintainer review: implementation and local contract verification
-are complete within the approved scope. Final full local verification and an
-approved safe live selection passed. Live validation is limited to the
-selection below; remote platform-matrix results are still pending.
+are complete within the approved scope. Full local verification and the full
+authorized integration suite passed against final Immich 4.0.0 after the
+follow-up fixes below. Ten integration cases were skipped; remote
+platform-matrix results are still pending.
 
 | Input | Evidence |
 | --- | --- |
@@ -21,6 +22,9 @@ selection below; remote platform-matrix results are still pending.
 
 - [Target ledger](UPGRADE-4.0.0-ledger.csv): one row for every target operation,
   including operation ID, caller, action, evidence, status and owner.
+  Live-evidence entries retain their original batch history unless updated;
+  the later full-suite result below supersedes earlier not-run qualifications
+  for executed scenarios, without implying every parameter set ran.
 - [Removed baseline operations](UPGRADE-4.0.0-removed.csv): separate migration
   ledger. Matching operation IDs identify candidates, not verified equivalence.
 - [Schema deltas](UPGRADE-4.0.0-schemas.csv): recursive property/constraint
@@ -100,7 +104,7 @@ review result. The target ledger records the latter separately.
 | Old operation | Decision and behavior |
 | --- | --- |
 | `getStorageTemplateOptions` | `Get-IMServer -StorageTemplateOptions` now calls `getAdminStorageTemplateOptions` (`GET /admin/config/storage-template`), preserving presets. Permission changes from `systemConfig.read` to `adminConfig.read`; preview requires `adminConfig.update`. |
-| `searchLargeAssets` | `Get-IMTopLargestAsset` uses `searchAssets`, positive file size, non-hidden visibility, descending `fileSizeInBytes` and the requested Size. It returns asset objects, not the search envelope; ID is now the deterministic tie-breaker. |
+| `searchLargeAssets` | `Get-IMTopLargestAsset` uses `searchAssets`, positive file size, explicit timeline/archive visibility, descending `fileSizeInBytes` and the requested Size. Hidden and locked assets are excluded without requiring vault elevation. It returns asset objects, not the search envelope; ID is now the deterministic tie-breaker. |
 | `getServerConfig`, `getServerFeatures` | Retained: the target still contains them, and no verified replacement preserves their existing flattened public output. |
 | `runQueueCommandLegacy` | Retained for start and failed-only clearing. There is no verified modern start replacement; `emptyQueue(failed=true)` also clears pending jobs, which is not equivalent. |
 
@@ -143,7 +147,7 @@ target.
   1,309 selected, 1,309 passed, 0 failed.
 - `.\build.ps1 -Task Test -TestSuite Module -Tag 'Add-IMAlbumUser','New-IMAlbum','Set-IMAlbumUser','Copy-IMAssetInfo','Set-IMAsset','Set-IMAssetMetadata','New-IMLibrary','Get-IMMemory','Get-IMPerson','Search-IMAsset','New-IMSharedLink','Set-IMSharedLink','Get-IMUser','New-IMUser','Set-IMUser','New-IMWorkflow','Set-IMWorkflow','New-IMAPIKey','Set-IMMemory','Remove-IMUser'`:
   passed after all public corrections, **371 selected/passed**, 0 failed.
-- Final `.\build.ps1` after all source/test changes and approved local commit
+- Upgrade-closure `.\build.ps1` after the original source/test changes and approved local commit
   reconstruction: **5,020 passed, 0 failed, 1,221 skipped**, 0 unselected.
   Source instruction coverage **94.70% (4,501/4,753)**. Includes the build,
   full unit/QA suites and all 123 infrastructure tests.
@@ -151,6 +155,10 @@ target.
   302 total, 106 excluded, 194 statically tested and 2 intentionally unwired
   deprecated operations, matching the reconciliation above.
 - Final generator `-Check`: passed, 305 files current.
+- Follow-up `.\build.ps1 -Task Test -TestSuite Module -Tag 'Get-IMTopLargestAsset'`:
+  **15 passed, 0 failed**, including the exact authorized visibility filter.
+- Follow-up `.\build.ps1` after the largest-asset fix: **5,020 passed, 0 failed,
+  1,221 skipped**. Source instruction coverage **94.70% (4,502/4,754)**.
 
 Local skips comprise 1,208 generated-wrapper QA exclusions, 3 Windows PowerShell
 Desktop-only cases on Core, 9 disabled maintenance cases and 1 pre-existing raw
@@ -162,7 +170,7 @@ CI is configured for PowerShell 7 on Linux/macOS/Windows, Windows
 PowerShell 5.1, and a separate Linux infrastructure job. Those remote matrix
 jobs have not run for this unpushed branch.
 
-### Approved live evidence and limitations
+### Approved live evidence
 
 All four `PSIMMICH*` variables were checked by name only, and the authorized
 demo's server version was confirmed as exactly **4.0.0** before execution.
@@ -179,13 +187,57 @@ passed. Apprise discovery passed without sending notifications. Tag tests used
 disposable tags/assets, checked per-asset results and waited for associations
 to appear/disappear before cleanup. No cleanup error was reported.
 
-Public asset import was not exercised: disposable assets were uploaded through
+In that initial selection, public asset import was not exercised: disposable assets were uploaded through
 the generated multipart wrapper. No existing settings/assets/accounts were
 intentionally changed. Apprise test delivery, account/maintenance mutations,
 the later public-contract corrections and a complete integration suite were
-not exercised live. Fresh approval is required before any additional live run;
-the earlier approval is exhausted. Existing broad integration contexts that
-mutate pre-existing state are not authorized by this upgrade.
+not exercised live at that point.
+
+### Full integration follow-up: 2026-12-21
+
+The maintainer subsequently requested the full integration suite after
+observing 43 failures, then explicitly approved fixing those failures and
+isolating unsafe writes before one full run.
+
+- Thirty-nine failures cascaded from the largest-asset query. Its
+  `visibility != hidden` filter still included the target's `locked` visibility,
+  so the server returned HTTP 401, `Elevated permission is required`.
+  An explicit `visibility in [timeline, archive]` filter returned HTTP 200
+  without requesting elevated access. This also fixes Face pipeline selection
+  and the shared Memories setup.
+- Four stale assertions expected the removed `paused` queue-job status,
+  fabricated maintenance progress, narrowed current-user DTO and sentinel
+  deletion date. Tests now match the target's valid statuses, optional progress,
+  full administrator DTO and null restored deletion date.
+- Mutable asset/edit/metadata/copy, activity and shared-link scenarios now use
+  newly uploaded disposable assets. Their albums, tags, comments, links and
+  files are cleaned up with visible, aggregated cleanup failures.
+- User mutations now use two unique run-owned accounts, removed permanently
+  during cleanup. Profile tests authenticate as a disposable user; preference
+  and delete/restore tests no longer change the administrator or reuse
+  pre-existing persistent test accounts.
+
+Executed sequentially after reconfirming the demo was final **4.0.0**:
+
+```powershell
+.\build.ps1 -Task Test -TestSuite Integration
+```
+
+Result: **674 passed, 0 failed, 10 skipped, 0 unselected** in 106.83 seconds.
+The build completed successfully, including teardown; no cleanup failure was
+reported. The ten skipped cases were:
+
+- Two asset queries requiring person/tag fixture associations.
+- Partner timeline enablement.
+- Existing-passkey read-by-ID.
+- Two person-thumbnail exports.
+- Server-license retrieval.
+- Two existing-user profile exports.
+- Workflow-log DTO retrieval when entries exist.
+
+This full run supersedes the earlier limited-live qualification for executed
+scenarios, not the documented skips or deliberate exclusions. Further live
+runs still require fresh approval.
 
 ### Committed batches
 
@@ -207,6 +259,8 @@ mutate pre-existing state are not authorized by this upgrade.
 | `5d7e0b4` | Retain complete current-user administrator output and nullable account quota/storage fields. |
 | `f2f374c` | Honor WhatIf for album-user additions and role changes. |
 | `ab2380c` | Require library ownership, retrieve all people pages and use invariant memory dates. |
+| `b193e76` | Exclude hidden/locked assets from largest-asset searches using an explicit normal-visibility filter. |
+| `fb7bf21` | Isolate live mutations with disposable assets/accounts and align Immich 4 integration assertions. |
 
 Release metadata and changelog are deliberately unchanged. Preserve individual
 Conventional Commits when merging so their user-facing subjects reach Release
@@ -221,12 +275,12 @@ Please; do not squash away the feature/fix batches.
   two assets and library-array limits of 128 are not all enforced locally.
   Invalid inputs can be rejected by the server; supported valid mappings are
   covered. These pre-existing validation limitations are not new capabilities.
-- Complete live lifecycle validation and the remote platform matrix are not
-  claimed. The safe live run predates the final public fixes; those later
-  changes have local regression evidence only.
+- The full integration suite passes with the ten skips above. Coverage of
+  skipped fixture-dependent paths, every optional API field/state and the
+  remote platform matrix is not claimed.
 - Maintainer next steps: review this branch and its individual commits,
   create the PR manually, obtain CI/matrix results, authorize any further
-  disposable live testing, and control merge and subsequent release.
+  disposable live testing as needed, and control merge and subsequent release.
 
 ## Dated learning
 
@@ -262,6 +316,15 @@ splitting future batches; this guidance is promoted into the upgrade workflow.
 before comparison, accepting values such as 90.01. Floating-point bounds
 (`-90.0/90.0`, `-180.0/180.0`) preserve geographic validation precision. The
 new fractional and just-outside-boundary regressions passed in the final suite.
+
+2026-12-21: OpenAPI endpoint authorization alone did not reveal the vault
+elevation requirement introduced by including locked visibility in a negative
+filter. Validate visibility predicates against the complete target enum and
+use an explicit normal-visibility set for ordinary library searches. A
+read-only diagnostic exposed the 401, the corrected predicate returned 200,
+15 focused unit tests passed, and the full integration suite passed 674 tests.
+Keep live expectations aligned with optional DTO absence rather than restoring
+fabricated zero/sentinel values merely to satisfy stale tests.
 
 PR creation, review, merge, release preparation and publication remain with the
 maintainer. No push is authorized.

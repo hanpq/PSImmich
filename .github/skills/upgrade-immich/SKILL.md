@@ -218,6 +218,10 @@ For every changed **and unchanged** endpoint used by the module:
    parameter sets, paging, body construction, upload/download handling,
    returned types, format views and comment-based help.
 4. Check release notes for behavior not represented by OpenAPI.
+   Authorization can also depend on filter values: negative visibility
+   predicates may include locked assets and require vault elevation even with
+   a valid API key. Verify ordinary library searches without elevated access;
+   endpoint security metadata and mocked requests do not establish this.
 5. Inventory all source REST calls too, so physically removed endpoints are
    caught even when the coverage tool reports no work for them.
 
