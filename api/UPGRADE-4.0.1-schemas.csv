@@ -1,0 +1,3 @@
+"Name","Kind","Changes"
+"AlbumContributionResponseDto","added","New required userId UUID and assetCount integer 0..9007199254740991; use 64-bit DTO count; implementation/test pending"
+"AlbumResponseDto","changed","contributorCounts gains description/history/Deprecated annotations only; wire type and requiredness unchanged; preserve property and use new endpoint for explicit contribution queries"
