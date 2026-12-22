@@ -679,6 +679,18 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'Invoke-ImmichApiGetAlbumContributions' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
+        BeforeAll {
+            Mock -CommandName InvokeImmichRestMethod -MockWith { }
+        }
+        It 'Should send the route method and path with required parameters' {
+            Invoke-ImmichApiGetAlbumContributions -Id 'sample'
+            Should -Invoke -CommandName InvokeImmichRestMethod -Times 1 -Exactly -ParameterFilter {
+                ($Method -eq 'get') -and ($RelativePath -eq '/albums/sample/contributions') -and (-not [bool]$NoAuth)
+            }
+        }
+    }
+
     Describe 'Invoke-ImmichApiGetAlbumMapMarkers' -Tag 'Unit', 'ImmichApiLayer', 'Generated' {
         BeforeAll {
             Mock -CommandName InvokeImmichRestMethod -MockWith { }

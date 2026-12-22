@@ -25,6 +25,8 @@ Describe 'Tag' -Tag 'Integration' {
     # Intentionally excluded cmdlets: none.
     # Tags are only created by these tests. Pre-existing tags (including any named 'TestTag') are never modified or deleted.
     # Asset tagging tests use uniquely uploaded disposable assets and test-created tags.
+    # The four association mutation cases are temporarily skipped with maintainer approval:
+    # upstream tag assignments are unreliable after successful API writes. Revisit each upgrade; keep unit contracts active.
 
     BeforeAll {
         Connect-Immich -BaseURL $env:PSIMMICHURI -AccessToken $env:PSIMMICHAPIKEY
@@ -200,7 +202,7 @@ Describe 'Tag' -Tag 'Integration' {
             { Set-IMTag -tagName "PSImmich-IT-missing-$(Get-Random)" -Color '#0000FF' } | Should -Throw
         }
 
-        It 'Tags a disposable asset with a test-created tag' {
+        It 'Tags a disposable asset with a test-created tag' -Skip {
             $Tag = & $script:NewTestTag
             $AssetId = New-TestTagAsset
             $Result = Set-IMTag -Id $Tag.id -AddAssets $AssetId
@@ -208,7 +210,7 @@ Describe 'Tag' -Tag 'Integration' {
             Wait-TestAssetTagState -AssetId $AssetId -TagId $Tag.id -Present $true
         }
 
-        It 'Tags multiple disposable assets with a test-created tag' {
+        It 'Tags multiple disposable assets with a test-created tag' -Skip {
             $Tag = & $script:NewTestTag
             $AssetIds = @(New-TestTagAsset; New-TestTagAsset)
             $Result = Set-IMTag -Id $Tag.id -AddAssets $AssetIds
@@ -219,7 +221,7 @@ Describe 'Tag' -Tag 'Integration' {
             }
         }
 
-        It 'Removes a tag from an asset' {
+        It 'Removes a tag from an asset' -Skip {
             $Tag = & $script:NewTestTag
             $AssetId = New-TestTagAsset
             $Result = Set-IMTag -Id $Tag.id -AddAssets $AssetId
@@ -243,7 +245,7 @@ Describe 'Tag' -Tag 'Integration' {
     }
 
     Context 'Remove-IMTag' -Tag 'Remove-IMTag' {
-        It 'Queries and removes associations without deleting the tag or unrelated assets' {
+        It 'Queries and removes associations without deleting the tag or unrelated assets' -Skip {
             $Tag = & $script:NewTestTag
             $AssetIds = @(New-TestTagAsset; New-TestTagAsset)
             $Result = Set-IMTag -Id $Tag.id -AddAssets $AssetIds

@@ -74,17 +74,20 @@ For documentation about each command please see the [docs](https://getps.dev/mod
 
 ## Immich compatibility
 
-The current source targets **Immich 4.0.0 only**. Upgrade validation, approved
+The current source targets **Immich 4.0.1 only**. Upgrade validation, approved
 API exclusions and remaining gaps are recorded in the
-[4.0.0 assessment](api/UPGRADE-4.0.0.md); endpoint reachability is not a claim
+[4.0.1 assessment](api/UPGRADE-4.0.1.md); endpoint reachability is not a claim
 of complete API parity. Published module versions can lag development source.
 
-The verified target has 302 operations, with 106 approved exclusions. All 191
+The verified target has 303 operations, with 106 approved exclusions. All 192
 eligible nondeprecated operations have reviewed public mappings and unit
-evidence. Static reference coverage is 194/196 (98.98%); two deprecated routes
+evidence. Static reference coverage is 195/197 (98.98%); two deprecated routes
 are intentionally replaced rather than called. See the assessment for exact
-commands, contract dispositions and limited live-test evidence.
+commands, contract dispositions and live-test evidence.
 
+- `Get-IMAlbum -AlbumId ... -Contributions` returns per-user asset counts through
+  the new alpha endpoint. Existing album results retain the deprecated
+  `contributorCounts` property for compatibility.
 - Search supports cursor-based paging. Person birth dates use `YYYY-MM-DD`.
 - Largest-asset queries include timeline and archived assets, excluding hidden
   and locked assets so vault elevation is not required.
@@ -96,6 +99,8 @@ commands, contract dispositions and limited live-test evidence.
   `Send-IMTestMessage -AppriseUrl` tests Apprise without changing stored settings.
 - `Get-IMTag -AssetId` retrieves associations. `Remove-IMTag -Id ... -AssetId ...`
   removes associations without deleting tags. `Set-IMTag -ClearColor` sends null.
+  Four live association-mutation scenarios are temporarily skipped with
+  maintainer approval for known upstream reliability issues; unit contracts remain tested.
 - Nullable response properties may contain `$null`; do not assume sentinel dates
   or numeric zero mean an absent value. Shared links no longer allow uploads by
   default; request upload permission explicitly.

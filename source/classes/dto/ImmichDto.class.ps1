@@ -1107,6 +1107,22 @@ class AdminOnboardingUpdateDto
     }
 }
 
+class AlbumContributionResponseDto
+{
+    [long]$assetCount
+    [string]$userId
+
+    AlbumContributionResponseDto()
+    {
+    }
+
+    AlbumContributionResponseDto([object]$Source)
+    {
+        if ($null -ne $Source.assetCount) { $this.assetCount = $Source.assetCount }
+        if ($null -ne $Source.userId) { $this.userId = $Source.userId }
+    }
+}
+
 class AlbumUserResponseDto
 {
     [string]$role

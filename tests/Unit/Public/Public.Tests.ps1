@@ -1388,9 +1388,9 @@ InModuleScope $ProjectName {
                 { New-IMAPIKey -Name 'Invalid Permission' -Permission 'invalid.permission' } | Should -Throw
             }
 
-            It 'Should match the 4.0.0 permission enum exactly' {
+            It 'Should match the 4.0.1 permission enum exactly' {
                 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-                $Spec = Get-Content -Raw -LiteralPath (Join-Path $Root 'api\api.4.0.0.json') | ConvertFrom-Json
+                $Spec = Get-Content -Raw -LiteralPath (Join-Path $Root 'api\api.4.0.1.json') | ConvertFrom-Json
                 $Validation = (Get-Command New-IMAPIKey).Parameters['Permission'].Attributes |
                     Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] }
                 $Differences = Compare-Object @($Spec.components.schemas.Permission.enum) @($Validation.ValidValues)

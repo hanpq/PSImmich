@@ -1,4 +1,4 @@
-﻿function Get-IMAlbum
+function Get-IMAlbum
 {
     <#
     .SYNOPSIS
@@ -16,6 +16,9 @@
         Specifies whether to return shared albums. If not specified, returns both shared and non-shared albums.
     .PARAMETER IncludeAssets
         Specifies whether to include assets as part of the returned album objects. By default, assets are not included for performance.
+    .PARAMETER Contributions
+        Returns each contributor's userId and assetCount for the specified album instead of the album object.
+        Requires album.read permission and Immich 4.0.1 or later. Cannot be combined with IncludeAssets or list filters.
     .PARAMETER Name
         Specifies the exact name of an album to retrieve.
     .PARAMETER SearchString
@@ -40,6 +43,10 @@
         Get-IMAlbum -Shared:$true
 
         Retrieves only albums that are shared with other users.
+    .EXAMPLE
+        Get-IMAlbum -AlbumId 'bde7ceba-f301-4e9e-87a2-163937a2a3db' -Contributions
+
+        Retrieves the number of assets each user contributed to the album.
     #>
 
     [CmdletBinding(DefaultParameterSetName = 'list')]
@@ -49,10 +56,15 @@
         $Session = $null,
 
         [Parameter(Mandatory, ParameterSetName = 'id', ValueFromPipelineByPropertyName, ValueFromPipeline)]
+        [Parameter(Mandatory, ParameterSetName = 'contributions', ValueFromPipelineByPropertyName, ValueFromPipeline)]
         [ValidatePattern('^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$')]
         [Alias('Id')]
         [string]
         $AlbumId,
+
+        [Parameter(Mandatory, ParameterSetName = 'contributions')]
+        [switch]
+        $Contributions,
 
         [Parameter(ParameterSetName = 'list')]
         [ValidatePattern('^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$')]
@@ -133,6 +145,11 @@
                     & $AttachAssets $Album
                 }
                 $Album
+            }
+            'contributions'
+            {
+                Invoke-ImmichApiGetAlbumContributions -Id $AlbumId -ImmichSession $Session |
+                    ForEach-Object { [AlbumContributionResponseDto]::new($PSItem) }
             }
         }
     }

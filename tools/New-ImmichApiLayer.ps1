@@ -12,7 +12,7 @@
     Generated files carry a marker line. Only files with the marker are updated or removed, so
     hand-written files are never touched. Only files whose content changed are written.
 .PARAMETER SpecPath
-    OpenAPI JSON specification. Defaults to api/api.4.0.0.json.
+    OpenAPI JSON specification. Defaults to api/api.4.0.1.json.
 .PARAMETER SourcePath
     Module source folder containing the private and classes folders. Defaults to source.
 .PARAMETER Check
@@ -24,7 +24,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$SpecPath = (Join-Path $PSScriptRoot '..\api\api.4.0.0.json'),
+    [string]$SpecPath = (Join-Path $PSScriptRoot '..\api\api.4.0.1.json'),
     [string]$SourcePath = (Join-Path $PSScriptRoot '..\source'),
     [switch]$Check
 )

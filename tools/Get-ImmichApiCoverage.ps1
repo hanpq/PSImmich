@@ -16,7 +16,7 @@
     because they exist even for operations without a public caller.
 
 .PARAMETER SpecPath
-    OpenAPI JSON specification. Defaults to api/api.4.0.0.json.
+    OpenAPI JSON specification. Defaults to api/api.4.0.1.json.
 
 .PARAMETER ExclusionsPath
     Exclusion list with ExcludedPaths entries (Path, Method, Reason).
@@ -41,7 +41,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$SpecPath = (Join-Path $PSScriptRoot '..\api\api.4.0.0.json'),
+    [string]$SpecPath = (Join-Path $PSScriptRoot '..\api\api.4.0.1.json'),
     [string]$ExclusionsPath = (Join-Path $PSScriptRoot '..\api\exclusions.json'),
     [string]$SourcePath = (Join-Path $PSScriptRoot '..\source'),
     [string]$TestPath = (Join-Path $PSScriptRoot '..\tests\Unit'),

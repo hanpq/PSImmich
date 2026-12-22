@@ -59,7 +59,7 @@ Describe 'Immich API reachability coverage' -Tag 'ApiCoverage' {
 
     It 'reconciles all target operations including upload OPTIONS with the default specification' {
         $Report = @(& $CoverageScript -PassThru)
-        $Report.Count | Should -Be 302
+        $Report.Count | Should -Be 303
         ($Report | Where-Object { $_.Method -eq 'OPTIONS' -and $_.Path -eq '/uploads' }).OperationId | Should -Be 'getUploadOptions'
     }
 }

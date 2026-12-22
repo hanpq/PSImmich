@@ -1074,6 +1074,21 @@ InModuleScope $ProjectName {
         }
     }
 
+    Describe 'AlbumContributionResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
+        It 'Should create an instance with the default constructor' {
+            [AlbumContributionResponseDto]::new() | Should -BeOfType ([AlbumContributionResponseDto])
+        }
+        It 'Should map every property from a source object' {
+            $Source = [pscustomobject]@{
+                assetCount = 1
+                userId = 'sample'
+            }
+            $Dto = [AlbumContributionResponseDto]::new($Source)
+            $Dto.assetCount | Should -Be 1
+            $Dto.userId | Should -Be 'sample'
+        }
+    }
+
     Describe 'AlbumUserResponseDto' -Tag 'Unit', 'ImmichDtoLayer', 'Generated' {
         It 'Should create an instance with the default constructor' {
             [AlbumUserResponseDto]::new() | Should -BeOfType ([AlbumUserResponseDto])
