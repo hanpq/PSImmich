@@ -1,6 +1,6 @@
 # Building and releasing PSImmich
 
-For new Immich versions, follow the [repeatable API upgrade workflow](.github/skills/upgrade-immich/SKILL.md). Keep release-specific gaps and validation evidence in an assessment, starting with [3.4.0](api/UPGRADE-3.4.0.md).
+For new Immich versions, follow the [repeatable API upgrade workflow](.github/skills/upgrade-immich/SKILL.md). Keep release-specific gaps and validation evidence in an assessment; [4.0.0](api/UPGRADE-4.0.0.md) is a completed implementation example. The earlier [3.4.0](api/UPGRADE-3.4.0.md) assessment is provisional.
 
 ## Develop and verify
 
@@ -21,6 +21,65 @@ The default `Verify` task builds the module from `source/` and runs unit, QA and
 Import the generated module from `output/PSImmich/<version>/` to try it locally. Make changes in `source/`, not generated output under `output/`.
 
 Local tests run unit, QA and infrastructure suites by default. Use `-Task Test -TestSuite Module` for unit/QA tests or `-Task Test -TestSuite Infrastructure` for build/release tests. For a subset of module tests, add `-Tag`, for example `-Task Test -TestSuite Module -Tag 'Get-IMStack','New-IMStack'`; each unit Describe is tagged with `Unit` and its cmdlet name. Tag-filtered runs skip coverage. Run `-Task Test -TestSuite Integration` against a live Immich instance after setting `PSIMMICHURI`, `PSIMMICHAPIKEY`, `PSIMMICHUSER` and `PSIMMICHPASSWORD`. CI runs module tests with coverage across all supported platforms and infrastructure tests once on Linux PowerShell 7; it does not run live integration tests. Release publishing runs the module suite.
+
+### Efficient validation loop
+
+1. Make one coherent source/test/help batch, then run its combined cmdlet tags.
+   Check that tests were actually selected. `Test` already rebuilds; a separate
+   `Build` first is unnecessary unless investigating the build itself.
+2. Resolve contract-review findings before the final full run. Use `./build.ps1`
+   once for final build + unit/QA + infrastructure validation, rather than
+   consecutively running each full suite and then repeating them through Verify.
+   If executable changes follow, rerun affected tests and refresh final evidence.
+3. During upgrades, plan safe live fixtures early and request approval for an
+   early risk-based smoke selection when useful. Before declaring integration
+   complete, obtain approval for the full integration command and record all
+   skips. A selected run or passing mocks cannot stand in for the full suite.
+4. Run all builds and live suites sequentially: builds share `output/`, and live
+   runs share server state. Preserve needed reports in private session storage
+   before the next build overwrites `output/testResults/PSImmich.Tests.xml`.
+5. On failure, inspect existing NUnit setup errors and group test failures by
+   root message before rerunning. One failed fixture can fan out into many
+   failures. Keep credentials and raw live reports out of commits/artifacts.
+
+Prefer the existing build entry point over custom source-concatenation test
+harnesses. Documentation-only changes need no build unless documentation checks
+exist. Exact command, source commit/worktree state, selected/passed/failed/skipped
+counts, server version and cleanup outcome belong in the upgrade assessment,
+not as permanent test-count claims in these build instructions.
+
+Live mutation fixtures must be disposable before execution. Use
+[New-TestDisposableAsset.ps1](tests/Integration/Support/New-TestDisposableAsset.ps1) for uniquely owned assets;
+use run-owned accounts for profile and preference changes. Cleanup must report
+failures, not silently leave state behind. Pre-existing fixtures are read-only
+unless a shared-setting exception is explicitly approved and exactly restored.
+
+### Command shortcuts
+
+From the repository root in PowerShell, choose the row matching the current
+question; this is a reference, not a sequence to run in full.
+
+| Purpose | Working command | Notes |
+| --- | --- | --- |
+| Focused public regression | `.\build.ps1 -Task Test -TestSuite Module -Tag 'Get-IMAsset','Set-IMAsset'` | Combines selectors, rebuilds and skips coverage. Check selected counts. |
+| Build-only diagnosis | `.\build.ps1 -Task Build` | Useful for build failures, not an extra prerequisite for every test run. |
+| Build/release automation regression | `.\build.ps1 -Task Test -TestSuite Infrastructure` | Choose for infrastructure changes; final Verify already includes it. |
+| Final local verification | `.\build.ps1` | Build + unit/QA + infrastructure with coverage; excludes live tests. |
+| Full authorized live verification | `.\build.ps1 -Task Test -TestSuite Integration` | Approval, target-version check, sequential execution and disposable cleanup required. |
+| Inspect prior failures without rerunning | `Select-Xml -LiteralPath .\output\testResults\PSImmich.Tests.xml -XPath "//test-case[@result='Failure' or @result='Failed']"` | Inspect setup errors too; keep raw diagnostics private. This report is overwritten by later tests. |
+| Parse PowerShell without executing it | `[System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$null, [ref]$ParseErrors)` | Set `$ParseErrors = $null` first and inspect it afterwards. Parsing is not a substitute for tests. |
+| Check commit scope | `git --no-pager diff --cached --stat` and `git diff --cached --check` | Verify new files with `git ls-files -- <path>`; Windows path casing can hide an unstaged file. |
+
+If a command outlives the tool's initial wait, keep its execution ID and collect
+completion output instead of starting another copy. Use the existing pinned
+build dependencies; resolve an actual missing-dependency failure rather than
+preemptively installing a second toolchain.
+
+For code navigation, structured API inventories and generation/coverage
+commands, see the [upgrade tool playbook](.github/skills/upgrade-immich/SKILL.md#tool-playbook-shortcuts-not-restrictions).
+When an invocation or workaround proves useful, update its existing entry with
+the conditions and evidence. Keep one-off environment diagnostics in the
+assessment rather than turning this table into a transcript or tool policy.
 
 ### Manual live integration gate
 
@@ -120,8 +179,15 @@ The build uses these pinned dependencies from `output/RequiredModules`; you do n
 - Live integration tests use a dedicated `Integration` suite and a manually dispatched workflow with Immich credentials. Default local verification and automatic CI exclude the live suite.
 - The legacy README test-count badge and its update task were removed. The module is published to the PowerShell Gallery and optionally ProGet, with Linux, macOS, Windows PowerShell 7 and Windows PowerShell 5.1 CI targets.
 
-Release metadata starts at the last published stable release, 2.3.1. The previously listed 2.3.2 changes are staged under the planned 2.3.3 heading in the Unreleased section. To skip the unpublished 2.3.2 release, put a `Release-As: 2.3.3` footer on the **next releasable** `fix:` commit (not the migration commit). Release Please generates notes from the commits since 2.3.1, not from manually staged changelog text; review its first beta PR to confirm the version and notes before merging.
+Derive the release baseline from current tracked metadata and published tags,
+not a historical instruction or source-manifest template. When an intentional
+version differs from the calculated Conventional Commit increment, review
+Release Please's `Release-As: <version>` footer on the relevant releasable commit
+with the maintainer; never copy a previous upgrade's override blindly. Verify
+the proposed version and notes in the beta release PR before merging.
 
-On this workstation, Desktop validation fails before tests because .NET Framework refuses to load the pinned PSScriptAnalyzer DLL from the D: drive (0x80131515, interpreted as a network location). PowerShell 7 module validation currently reports eight unrelated QA failures: six public cmdlets without unit-test blocks, and analyzer warnings on `Get-IMUserStatistics` and `Set-IMQueue`. The infrastructure suite passes.
+Treat workstation-specific load failures as diagnostics, not permanent expected
+failures. Record the exact shell/platform and cause in the current assessment;
+verify the current result instead of inheriting stale QA-failure counts.
 
 Pipeline kit: hanpq/PSLogs@ca723099f0daee74603a2168df589e95f07bed34

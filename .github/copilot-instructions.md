@@ -11,7 +11,9 @@ PSImmich is a PowerShell API wrapper module for the Immich photo management syst
 - **Missing documentation** for existing processes or architectural decisions
 - **Best practices** that emerge from successful implementations
 
-**Suggest specific additions or updates** to this copilot instructions file. Frame suggestions as concrete text additions with clear reasoning for why the improvement would benefit future development sessions. This creates a self-improving documentation system where each development session can contribute to better guidance for subsequent work.
+**Apply relevant process corrections while working**: after resolving a mistake, failed approach or avoidable repetition, verify its cause and update the narrowest applicable upgrade/build guidance before closing that batch. Do not wait for a retrospective or a separate user request. Keep dated evidence in the version assessment; promote only reusable prevention, replacing stale advice rather than appending a transcript. If the cause is uncertain, record it as an open hypothesis instead of making it a rule.
+
+**Tool-use learning**: consult the upgrade skill's tool playbook before repeating discovery or inventing a harness. Reuse known results until their inputs change; repeat a command to answer a specific unresolved question, not simply to regain context. Record a proven shortcut or failed approach with its conditions and better alternative, not as an allowed/denied tool list.
 
 **Documentation Scope**: Focus suggestions on actionable guidance that would help an AI assistant (or human developer) work more effectively with this specific codebase, rather than general PowerShell or software development advice.
 
@@ -59,8 +61,11 @@ function Get-IMAsset {
 - Use [the upgrade-immich workflow](skills/upgrade-immich/SKILL.md) when assessing or implementing support for a new Immich release. It defines spec provenance checks, endpoint/DTO inventories, implementation batches, validation gates, and release handoff.
 - Develop each Immich upgrade on a dedicated branch, never on `main`. Implement and validate coherent feature/change batches, committing each with a meaningful Conventional Commit so Release Please can generate the changelog.
 - Leave upgrade PR creation, verification, merging and subsequent release initiation to the maintainer. Do not open PRs, merge, prepare or publish releases during upgrade work; push only when requested.
-- Keep version-specific gaps and evidence in an assessment under `api/`; start with [the provisional 3.4.0 assessment](../api/UPGRADE-3.4.0.md).
+- Keep version-specific gaps and evidence in an assessment under `api/`; use [the completed 4.0.0 assessment](../api/UPGRADE-4.0.0.md) as an evidence example, not a fixed baseline or count.
 - Verify the spec's embedded version against an immutable upstream release. Endpoint presence and coverage-tool output alone do not establish feature parity.
+- Review changed transitive contracts and shared generator/transport dependencies first. Carry forward unchanged mappings only with prior review evidence, unchanged source/tests and no applicable behavior change; maintain one ledger as batches close instead of repeatedly auditing or rebuilding it.
+- Include public mappings, unit tests, integration expectations and help in each batch. Plan disposable live fixtures early; a selected live run is not full integration verification. Ask before every live run.
+- Default to direct work; delegate only substantial independent scopes. Assign one owner per file, especially `Public.Tests.ps1`, and keep one coordinator for builds, ledgers and commits. Stage complete test contexts and commit batches before mixing unrelated edits.
 - Follow [BUILDING.md](../BUILDING.md) for the current build and Release Please process; do not manually bump release metadata during routine API implementation.
 
 ### Build System
@@ -78,16 +83,16 @@ function Get-IMAsset {
 - **Version Strategy**: Record the supported Immich API version explicitly; coordinate module major/minor alignment through the documented Release Please process
 
 ### Testing Strategy
-- **Unit Tests**: Pester 5 framework with comprehensive test coverage goal - currently has placeholder tests for all cmdlets in `tests/Unit/Public/Public.Tests.ps1`
-- **Integration Tests**: Real API calls in `tests/Integration/integration.tests.ps1`
+- **Unit Tests**: Pester 5 tests in `tests/Unit/`; inspect actual assertions, not Describe-block presence, to establish evidence.
+- **Integration Tests**: Domain suites in `tests/Integration/*.tests.ps1`; live runs require approval and cleanup-safe fixtures.
 - **QA Tests**: Module-level quality tests in `tests/QA/module.tests.ps1`
 
 ### Test Execution Guidelines
 **CRITICAL**: Always run tests after making code changes to verify functionality and catch regressions early.
 
 #### When to Run Tests
-- **Immediately after creating/modifying any function**: Run targeted tests to verify changes work as expected
-- **Before completing any development session**: Run full test suite to ensure no regressions introduced
+- **After a coherent source/test batch**: Run combined affected cmdlet tags before committing or starting the next dependent batch.
+- **Before completing executable changes**: Run full local verification after review/fixes settle; documentation-only edits do not require another full run.
 - **After fixing test failures**: Re-run specific failing tests to confirm fixes work
 - **During active development**: Use targeted test tags to focus on current work area
 
@@ -108,9 +113,9 @@ function Get-IMAsset {
 #### Test Execution Workflow
 1. **Start with Targeted Tests**: When working on specific functions, use tags to run only relevant tests for faster feedback
 2. **Verify Fixes Immediately**: After fixing a failing test, re-run that specific test to confirm the fix works
-3. **Full Test Suite Before Completion**: Always run full test suite before considering work complete
+3. **One Final Full Local Run**: `.\build.ps1` includes build, module/QA and infrastructure. Do not run all full suites separately and then repeat them through Verify merely for bookkeeping; `Test` also rebuilds already.
 4. **Check Test Output**: Pay attention to test timing, coverage reports, and any warnings in output
-5. **Handle Test Failures Promptly**: Don't proceed with new development if tests are failing - fix them first
+5. **Triage Root Causes**: Inspect existing reports and setup failures before rerunning; group cascades by shared dependency. Fix regressions, record unrelated baseline failures, and refresh affected evidence after changes.
 
 Run `build.ps1` invocations sequentially: they rebuild the same output directory and concurrent runs can interfere.
 
@@ -131,7 +136,7 @@ Run `build.ps1` invocations sequentially: they rebuild the same output directory
 #### Unit Testing Standards
 **Goal**: Achieve comprehensive unit test coverage for all public cmdlets, replacing placeholder "Should be true" tests with robust, isolated testing.
 
-**Current State**: Quality gate ensures unit test blocks exist for all cmdlets, but most contain only placeholder tests. `Get-IMLibrary` serves as the reference implementation for comprehensive unit testing patterns.
+**Evidence**: The quality gate checks unit-test block presence, not contract correctness. Locate the current `Get-IMLibrary` tests as a structural example, then verify exact request/output assertions for the changed behavior.
 
 **Unit Test Requirements**:
 - **Complete Isolation**: Mock all external dependencies, especially `InvokeImmichRestMethod` calls
@@ -190,14 +195,15 @@ When implementing new features, prioritize consistency with existing patterns ov
 - **Confirmation Support**: Add `ShouldProcess` for destructive operations with appropriate `ConfirmImpact` levels
 
 ### Integration Testing Approach
-- **Use Existing Assets**: Prefer existing test asset IDs over creating new assets for reliability and speed
+- **Disposable Writes**: Reuse `tests/Integration/Support/New-TestDisposableAsset.ps1` for unique uploads and use run-owned users for account/profile/preference mutations. Pre-existing assets/users are read-only; deduplicated uploads do not establish ownership.
 - **Full Lifecycle Testing**: Test Create → Read → Update → Delete workflows in sequence
-- **Cleanup Strategy**: Clean up test artifacts but preserve existing assets
+- **Cleanup Strategy**: Track created IDs immediately; cleanup runs on failure, continues across individual errors and reports aggregated failures. Shared-setting writes require explicit approval and exact restoration.
+- **Early Live Readiness**: Audit affected integration assertions and setup dependencies before the final handoff. Confirm the target version, coordinate sequential execution and obtain approval for each run. Record full versus selected scope and skips honestly.
 - **Edge Case Validation**: Test both success and failure scenarios (e.g., invalid parameters)
 
 ### API Coverage Verification
 - **Coverage Tracking**: Run `tools/Get-ImmichApiCoverage.ps1` after implementation to verify endpoints are reachable and tested
-- **Documentation Updates**: Update coverage metrics and changelog with user-facing changes
+- **Documentation Updates**: Update coverage metrics, source help and assessment; Release Please generates the changelog from user-facing Conventional Commits.
 - **Pattern Consistency**: Ensure new cmdlets follow established naming and parameter conventions
 - **Unit Test Implementation**: When implementing new cmdlets, create comprehensive unit tests following the `Get-IMLibrary` pattern instead of placeholder tests
 - **Changelog Focus**: Release Please generates the changelog from releasable commits. Describe user-facing changes in coherent batch commit messages; omit internal test improvements from user-facing entries and do not manually duplicate release entries during upgrade implementation.
@@ -212,7 +218,7 @@ When creating or updating cmdlets, follow this testing approach:
 5. **Session Testing**: Ensure session parameters are properly passed through to REST method calls
 6. **Error Scenarios**: Test invalid inputs to ensure proper parameter validation occurs
 
-**Reference Implementation**: Use `tests/Unit/Public/Public.Tests.ps1` around lines 312-536 (`Get-IMLibrary` tests) as the template for comprehensive unit test structure and patterns.
+**Reference Implementation**: Locate the current `Get-IMLibrary` Describe in `tests/Unit/Public/Public.Tests.ps1` rather than relying on historical line numbers. Prefer focused domain test files for new batches when this avoids shared-file contention.
 
 # Commit messages
 

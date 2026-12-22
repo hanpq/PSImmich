@@ -11,8 +11,100 @@ assistants. Read [Copilot instructions](../../copilot-instructions.md) and
 `/upgrade-immich`, specifying the target Immich version and whether to assess or
 implement. If unspecified, clarify scope before making API or release changes.
 
-The first worked assessment is [3.4.0](../../../api/UPGRADE-3.4.0.md).
-It is provisional: the local spec describes `3.4.0-rc.2`, not final `3.4.0`.
+Use the [4.0.0 assessment](../../../api/UPGRADE-4.0.0.md) as the completed
+implementation/evidence example, not as the next release's baseline or fixed
+endpoint counts. The earlier [3.4.0 assessment](../../../api/UPGRADE-3.4.0.md)
+is provisional: its spec describes `3.4.0-rc.2`, not final `3.4.0`.
+
+## Operating model: find risk early, close each batch once
+
+The 4.0.0 upgrade spent avoidable time on late contract discoveries, repeated
+full verification, unsafe integration fixtures and retrospective test staging.
+Use these checkpoints instead of repeatedly restarting discovery:
+
+| Checkpoint | Exit evidence |
+| --- | --- |
+| Inputs and scope | Verified immutable spec, baseline, complete initial inventory; collect compatibility, exclusion and public-UX decisions together. |
+| Foundation and live readiness | Generator/transport edge cases tested before broad regeneration; audit changed live scenarios and their shared setup dependencies before implementation ends. |
+| Vertical batches | Target contract, public mapping, unit/integration expectations, help, focused test result, ledger update and coherent commit together. |
+| Closure | No unreviewed eligible rows; one final full local run, generator/coverage reconciliation, and an authorized full integration run or explicit live blocker. |
+
+- Keep one authoritative operation ledger and schema inventory, updating them
+  after each batch. Do not regenerate initial statuses over reviewed rows or
+  reconstruct all evidence from conversation history at the end.
+- Review by dependency and risk, not merely by endpoint order: generator/DTO
+  changes first, then affected callers and shared setup helpers, then feature
+  additions. A request used by many test setups deserves an early smoke check.
+- Ask for live-test readiness and intended scope early; obtain approval for
+  each actual run when ready. A small authorized read-only smoke selection can
+  expose authorization, cursor, upload/read shape and shared-fixture problems
+  before a long mocked implementation pass. It never replaces full integration.
+- Do the final contract review before the final full verification, not after
+  announcing completion. Newly discovered changes invalidate affected evidence,
+  not every unrelated review or prior batch.
+- Default to direct work. Delegate only substantial independent scopes with
+  explicit file ownership and a stop condition. One coordinator owns shared
+  test files, ledgers, build invocations and commits; agents return operation IDs,
+  exact test names, changes and blockers without running competing builds.
+- Prefer a focused domain test file for a new feature batch over concurrent
+  edits to `Public.Tests.ps1`. Commit a tested batch before mixing the next
+  batch into the same file; do not depend on custom partial-staging scripts.
+
+For generator/DTO changes, start with small regression cases for the new
+schema constructs before regenerating all files: required versus optional
+scalars; omitted versus null versus false/zero/date; nullable references and
+array elements; numeric bounds without `int64`; and empty/binary bodies.
+Generated route tests validate transport plumbing, not public parameter binding
+or server behavior. Keep the public tests on the real parameter converter when
+checking nulls, nested objects and selection flags.
+
+### Reuse evidence without skipping the audit
+
+Every eligible operation still needs a disposition, but it does not need a new
+implementation or a fresh exhaustive manual trace on every upgrade. Use the
+previous completed ledger to identify callers and tests, then compare canonical
+transitive contracts, including inherited parameters, security, DTO references
+and constraints. Compare source and tests since that assessment too.
+
+Unchanged contract, unchanged caller/tests, concrete prior review evidence and
+no applicable release-note behavior change permit a documented carry-forward
+review. Record the prior assessment and current passing test evidence. Missing
+evidence, source changes, shared transport/DTO effects, or behavior-only changes
+require fresh review of the affected mapping. Do not carry forward `verified`
+from a static `Tested` reference count or an identical route alone.
+
+Treat reusable automation gaps as a separate backlog: canonical transitive
+spec comparison, operation-to-caller/test mapping and preservation of reviewed
+ledger rows are useful future tooling, not features of today's comparison tool.
+Use existing tools and bounded session scripts for the current upgrade; do not
+silently turn the upgrade into a new tooling framework.
+
+### Tool playbook: shortcuts, not restrictions
+
+These are approaches that worked during 4.0.0. Choose by the question being
+answered and recheck assumptions when the repository/tool behavior changes.
+Build selectors and report locations are summarized in
+[BUILDING.md](../../../BUILDING.md#command-shortcuts).
+
+| Question/action | Useful tool or command | Reuse/limitation |
+| --- | --- | --- |
+| Find a caller or symbol | Code intelligence when available; otherwise glob for the domain, then `rg` scoped to its files | Search to locate, then read the relevant range once. Avoid repeated whole-repository searches for a known file. |
+| Read independent contracts/tests | Parallel bounded file/range reads | Sequence reads only when one result determines the next. Do not automatically reread files just edited. |
+| Compare structured inventories | PowerShell `ConvertFrom-Json`, `Import-Csv`, `Group-Object` and keyed operation lookups | Parse once per analysis; retain the result/ledger instead of repeatedly dumping a large spec. Preserve reviewed statuses. |
+| Compare upstream specs | `Compare-OpenApiSpecs.ps1` plus transitive/schema review | Its Markdown output, limited comparison and exclusion-aware console differ; see section 3. It is not a full contract diff. |
+| Change and verify generated API files | `New-ImmichApiLayer.ps1 -SpecPath <target>` then the same command with `-Check` | Test generator regressions first; change the generator, not emitted files. Recheck after generator/spec/generated-source changes, not every unrelated doc edit. |
+| Measure route reachability | `Get-ImmichApiCoverage.ps1 -SpecPath <target> -OutputPath <report.csv>` | Run after caller/test/exclusion changes and at closure; static `Tested` is not behavior verification. |
+| Validate a batch | Existing `build.ps1` with combined cmdlet tags | Rebuilds the actual module. Ad hoc concatenated-source harnesses added maintenance and differed from the supported build. |
+| Diagnose a failed run | Preserve the existing NUnit report; inspect setup failures and group root messages | Reuse this evidence before another run overwrites it. Sanitize summaries; raw live messages may contain secrets. |
+| Stage a coherent commit | `git --no-pager diff --stat`, `git diff --cached --check`, `git diff --cached --stat`, `git ls-files -- <new-path>` | For mixed test changes, preserve complete contexts and parse the staged snapshot with the PowerShell AST. Filtered zero-context patches misplaced tests during 4.0.0. |
+| Wait for long commands or delegated work | Keep the returned execution/agent ID and retrieve its result on completion | Do independent work while it runs; do not launch the same command again or rediscover a known agent just to check status. Shared-output builds still run sequentially. |
+
+Before repeating a search, read, generation or test command, identify what
+changed or what specific question the earlier result could not answer. Reuse
+file locations, reviewed mappings and passing evidence while their inputs remain
+valid. After context loss, resume from the assessment/ledger or a bounded session
+note instead of redoing discovery. Record only actionable shortcuts: purpose,
+working invocation, important conditions and the less effective alternative.
 
 ## 1. Record the upgrade inputs
 
@@ -123,8 +215,8 @@ Every operation it reports as removed, deprecated, or added must end in one of:
 an implemented and tested batch, an explicit exclusion with a reason approved by
 the maintainer, or a `blocked` row with an owner. Do not start implementation
 until every entry has a ledger row (section 4). The comparison is a starting
-point, not proof: it does not compare DTO schemas, so also run the inventory in
-section 4.5.
+point, not proof: it does not compare DTO schemas, so also perform the
+transitive contract/schema review in section 4.
 
 Route coverage, from the generated internal layer (`source/private/api`, one
 function per operation). It is a static reference check, not a parameter check:
@@ -201,6 +293,11 @@ coverage is still excluded. Report both full-API and agreed-scope gaps.
 
 For every changed **and unchanged** endpoint used by the module:
 
+Apply the carry-forward criteria above to unchanged endpoints; concentrate
+fresh field-level review on changed contracts, changed callers and shared
+dependencies. Record evidence for unchanged rows rather than reopening them
+in multiple review passes.
+
 1. Compare path/query parameters, inherited parameters, request bodies,
    response status codes/content types, security requirements and permissions.
 2. Resolve `$ref` transitively, including nested objects, arrays, `allOf`,
@@ -217,6 +314,11 @@ For every changed **and unchanged** endpoint used by the module:
 3. Map changes to `[ApiParameter]` attributes, `ValidateSet`/validation,
    parameter sets, paging, body construction, upload/download handling,
    returned types, format views and comment-based help.
+   Test request omission versus explicit null/false/zero through the real
+   parameter converter: `[string]`/numeric binding can erase null before the
+   request is built. Check fractional values just outside coordinate bounds,
+   invariant date-only formatting, complete pagination and WhatIf suppression.
+   Use floating-point validation bounds for floating-point coordinates.
 4. Check release notes for behavior not represented by OpenAPI.
    Authorization can also depend on filter values: negative visibility
    predicates may include locked assets and require vault elevation even with
@@ -308,11 +410,19 @@ high-impact tests. Use disposable test resources; never mutate unrelated data.
 Follow [BUILDING.md](../../../BUILDING.md), not obsolete Sampler commands:
 
 ```powershell
+# Choose the smallest applicable command; this is not a mandatory sequence.
 .\build.ps1 -Task Build
-.\build.ps1 -Task Test -TestSuite Module
-.\build.ps1 -Task Test -TestSuite Infrastructure
+.\build.ps1 -Task Test -TestSuite Module -Tag 'Get-IMAsset','Set-IMAsset'
 .\build.ps1
 ```
+
+`Test` rebuilds the module; default `Verify` rebuilds and includes the full
+module/QA/infrastructure suites. Do not run Build, full Module, full
+Infrastructure and Verify consecutively merely to satisfy duplicate gates.
+Use combined affected tags per coherent batch, then one final `.\build.ps1`
+after source/test fixes and contract review settle. Rerun a focused selector
+after a failure; repeat final verification if subsequent executable changes
+invalidate it. Documentation-only follow-ups do not require another full run.
 
 `Verify` (the default) builds and runs unit, QA and infrastructure tests.
 `-Tasks`, `-PesterPath`, and task `pack` are not supported.
@@ -331,31 +441,42 @@ arrays and nesting, session forwarding, pipeline binding, validation,
 empty/error responses, pagination and output shape. Placeholder tests are
 not evidence of parity.
 
-Live integration rules (mandatory when a live instance is used):
+### Live readiness and execution
 
-- Use only the maintainer's authorized demo instance dedicated to integration
-  tests. Confirm its version with `GET /server/version` before running tests and
-  record it; it must match the target release.
-- Check that `PSIMMICHURI` and `PSIMMICHAPIKEY` are set (names only, never print
-  values). If they are missing, pause and ask the maintainer to add them.
-- Never run integration tests concurrently or in parallel. Run one suite at a
-  time and wait for it to finish, including before any retry.
-- Tests must revert every state change they make. Create only disposable
-  resources, clean them up in `AfterAll`/`finally` blocks, and never modify
-  pre-existing assets, users, settings or jobs. If a test cannot restore state,
-  stop and report it.
+- Before requesting a run, inspect changed integration expectations and shared
+  setup helpers for removed enums, changed DTO types, optional/null values and
+  pagination. Do not "fix" production output to match obsolete sentinel values.
+- Use only the authorized integration demo. Check that `PSIMMICHURI`,
+  `PSIMMICHAPIKEY`, `PSIMMICHUSER` and `PSIMMICHPASSWORD` are set, by name only.
+  Confirm its exact version before execution. Raw `/server/version` returns
+  major/minor/patch/prerelease; `Get-IMServer -Version` formats `version`.
+- Obtain approval before each live run, naming full versus selected scope.
+  Run sequentially, including retries, and coordinate with any remote run.
+- Mutation tests must own their resources. Reuse
+  [New-TestDisposableAsset.ps1](../../../tests/Integration/Support/New-TestDisposableAsset.ps1) for unique asset
+  payloads; a deduplicated upload is not ownership. Use unique accounts for
+  profile/preferences/delete/restore tests, not persistent shared test users.
+  Existing fixtures may be used for reads only.
+- Record owned IDs immediately, clean them in `finally`/`AfterAll`, continue
+  cleanup across individual failures and report aggregated errors. A failed
+  cleanup is a failed run. Never silently swallow teardown failures.
+- No writes to pre-existing assets/users/settings/jobs by default. If a
+  configuration scenario genuinely requires changing shared settings, obtain
+  explicit approval, snapshot and restore exact state even on failure, and
+  document that exception; otherwise keep it blocked.
 - For tag association tests, wait for the specific association to appear
   before removing it, then poll for its absence with a bounded timeout. Check
   per-asset API results and report timeouts rather than silently retrying writes.
 - Do not send credentials or demo-instance details to third-party services or
-  commit them to the repository.
+  commit them to the repository. Preserve raw reports privately before another
+  build overwrites them; publish only sanitized diagnostic summaries.
 
-Live integration rules:
-
-- Ask the maintainer for approval before every live run. Do not assume an earlier approval still applies.
-- Never run more than one live integration test at a time. Live state is shared, not mocked.
-- Tests must restore the server state they found before they finish, including on failure.
-- Check that `PSIMMICHURI`, `PSIMMICHAPIKEY`, `PSIMMICHUSER` and `PSIMMICHPASSWORD` are set, by name only. If one is missing, pause and ask the maintainer to add it.
+Group failures by shared setup and distinct root message before editing.
+In 4.0.0, one largest-asset authorization defect caused 39 reported failures;
+the other four were stale assertions. Trace the server message and request
+predicate instead of treating every downstream failure as a separate bug or
+assuming every 401 means invalid credentials. Do not rerun live writes solely
+to reproduce information already present in an existing report.
 
 Only with an authorized disposable target-version server, set `PSIMMICHURI`,
 `PSIMMICHAPIKEY`, `PSIMMICHUSER`, and `PSIMMICHPASSWORD` securely and run:
@@ -399,10 +520,14 @@ states each one with evidence:
    successor (a replacement that the spec or release notes present as its
    successor) or retained with a recorded reason. Deprecation is not an
       instruction to delete.
-5. `.\build.ps1 -Task Build` and `.\build.ps1 -Task Test -TestSuite Module` pass,
-   apart from failures recorded as pre-existing with their cause.
-6. Live integration tests pass against an authorized target-version demo
-   instance, run one at a time, with state restored afterwards.
+5. Final `.\build.ps1` passes (build, module/QA and infrastructure), apart from
+   failures recorded as pre-existing with their cause. Equivalent separate
+   suite evidence is acceptable; do not rerun identical gates for bookkeeping.
+6. The authorized full integration suite passes against the target demo,
+   sequentially with cleanup and skips recorded. If only a selection is
+   authorized or the server is unavailable, state that full live validation is
+   blocked, identify the owner/next action, and do not call the upgrade fully
+   integration-verified.
 7. README compatibility and coverage figures are updated, and the assessment
    records the batch commits, test results and remaining scope decisions.
 8. The maintainer has been told that PR creation, review, merge and release remain theirs.
@@ -443,13 +568,31 @@ Comment-based source help is the documentation source of truth. The
 repository and `DOCS_GITHUB_TOKEN`; run it only when documentation publishing
 is authorized, not as a prerequisite for a local assessment.
 
-## 8. Improve this process after every upgrade
+## 8. Improve this process during and after every upgrade
 
-Append a dated learning to the version assessment: observed problem, verified
-cause, effective solution and supporting command/test. Promote durable lessons
-into this workflow, replacing outdated guidance rather than accumulating
-contradictions. Keep counts, work status and version-specific mappings in the
-assessment, not in always-on Copilot instructions.
+After resolving a relevant mistake, failed approach or avoidable repetition,
+close the learning loop within the current batch, not only at final handoff:
+
+1. Establish the observed failure and verified cause; distinguish an assistant
+   workflow mistake, repository defect, tool limitation or environment issue.
+2. Record a short dated entry in the assessment: symptom, cause, working
+   correction, exact supporting command/test and the prevention for next time.
+   Record uncertain causes as hypotheses, not established guidance.
+3. If reusable, update the narrowest home immediately: upgrade decisions and
+   tool selection here, executable build/test shortcuts in `BUILDING.md`, or
+   a brief contributor-wide reminder in Copilot instructions. Link rather than
+   copying the same procedure into all three.
+4. Replace advice shown to be wrong and include conditions for tool shortcuts.
+   Avoid a new permanent rule for a one-off typo, a chronological tool log or
+   speculative automation. If a prevention needs code/tooling outside the
+   current scope, record a follow-up rather than silently expanding the task.
+5. At handoff, summarize which lessons were promoted and which remain open.
+   Verify that the updated instructions do not contradict existing gates.
+
+Keep counts, work status and version-specific mappings in the assessment, not
+in always-on Copilot instructions. Consult the existing learning and tool
+playbook before the next batch; documentation only saves time if it changes the
+next action.
 
 The handoff should identify the upgrade branch, batch commits and user-facing
 summaries, next actionable batch, blockers, exact tests run and remaining scope
