@@ -2,8 +2,10 @@
 
 ## Status and inputs
 
-Implementation in progress. Exactly one new operation requires implementation;
-unchanged mappings carry forward reviewed 4.0.0 evidence, not static coverage.
+Implemented and validated for final Immich 4.0.1. The new album-contributions
+operation is implemented; unchanged mappings carry forward reviewed 4.0.0
+evidence, not static coverage. Four upstream-affected live mutation scenarios
+remain explicitly skipped with maintainer approval.
 
 | Input | Evidence |
 | --- | --- |
@@ -14,7 +16,7 @@ unchanged mappings carry forward reviewed 4.0.0 evidence, not static coverage.
 | Scope | Full upgrade process for target 4.0.1, preserving the approved 4.0.0 exclusions and ordinary multipart uploads. No new exclusion is needed for the added album-contributions endpoint. |
 | Compatibility | Target 4.0.1; preserve existing cmdlet behavior and deprecated fields. No additional older-server compatibility claim or fallback. |
 | Release intent | Maintainer requests stable PSImmich 4.0.1, with an empty release-enabling commit only if no implementation is needed. An API addition does require a feature commit; use `Release-As: 4.0.1` so its normal minor increment does not select 4.1.0. Release metadata remains maintainer/Release Please controlled. |
-| Live approval | Maintainer approved one full sequential integration run after implementation/local checks. Required environment variables are set, checked by name only; configured demo reports final 4.0.1. Reconfirm before execution. |
+| Live approval | Initial full run, targeted tag diagnostic and final full run were each separately approved. Required environment variables were checked by name only, target version reconfirmed before each run, and all live execution was sequential. |
 
 ## Complete inventory and implementation gate
 
@@ -35,8 +37,11 @@ unchanged mappings carry forward reviewed 4.0.0 evidence, not static coverage.
   unchanged since the completed 4.0.0 assessment commit `b0566ee`. Its concrete
   source/test reviews therefore carry forward for the 302 common operations;
   current validation must still pass.
-- The new `getAlbumContributions` operation is `needs-change` before code work.
-  Every target operation already has a disposition and owner. No removed-route
+- The new `getAlbumContributions` operation was `needs-change` before code work
+  and is now `verified`. Final ledger: 197 verified, 106 retained exclusions,
+  zero unresolved/blocked rows; all 192 eligible nondeprecated mappings have
+  local contract evidence. Every target operation has a disposition and owner.
+  No removed-route
   migration backlog exists; previous deprecated-route retention/migrations remain
   as documented in the [4.0.0 assessment](UPGRADE-4.0.0.md).
 
@@ -48,7 +53,7 @@ key authentication. Its 200 JSON response is an array of
 `AlbumContributionResponseDto`: required `userId` and `assetCount` (integer,
 0 through 9007199254740991). The upstream operation is alpha.
 
-Planned public surface: `Get-IMAlbum -AlbumId <id> -Contributions`, with pipeline
+Public surface: `Get-IMAlbum -AlbumId <id> -Contributions`, with pipeline
 album IDs, explicit/default sessions and typed contribution objects. Existing
 album list/by-ID behavior and `contributorCounts` remain intact; deprecation
 alone does not authorize removal.
@@ -60,9 +65,84 @@ PowerShell module upgrade. No database changes will be performed.
 
 ## Validation and commits
 
-Pending: spec-comparison command, generator/coverage reconciliation, focused
-tests, final full local verification and the approved full integration run.
-Record exact results and skipped scenarios here; no live claim yet.
+- `.\api\Compare-OpenApiSpecs.ps1 -OldSpecPath .\api\api.4.0.0.json -NewSpecPath .\api\api.4.0.1.json -ExclusionsPath .\api\exclusions.json -OutputPath <private-scratch>\comparison-4.0.1.md`: completed;
+  one added operation, zero removed. Its reported `POST /search/large-assets`
+  modification is a false positive for identical nullable type arrays, rejected
+  by the complete recursive parsed-spec comparison.
+- `.\tools\New-ImmichApiLayer.ps1 -SpecPath .\api\api.4.0.1.json`:
+  four files written, 302 unchanged, zero removed. New wrapper, DTO and
+  generated contract tests cover the added operation; existing contributor DTO
+  and album property remain.
+- `.\tools\New-ImmichApiLayer.ps1 -SpecPath .\api\api.4.0.1.json -Check`:
+  passed, all 306 generated files current.
+- `.\tools\Get-ImmichApiCoverage.ps1 -SpecPath .\api\api.4.0.1.json -OutputPath <private-scratch>\coverage-4.0.1.csv`:
+  303 operations = 106 excluded + 195 tested + 2 unreachable.
+  Static evidence is 195/197 (98.98%); the two intentionally unused deprecated
+  routes are unchanged from 4.0.0. This is not a contract-parity percentage.
+- `.\build.ps1 -Task Test -TestSuite Module -Tag 'Get-IMAlbum','New-IMAPIKey','ImmichApiLayer','ImmichDtoLayer'`:
+  passed 1300, failed 0, skipped 0, not selected 4836. Includes seven focused
+  contribution tests, existing album behavior, permission enum and generated
+  request/DTO contracts.
+- First `.\build.ps1`: 5033 passed, 1 failed, 1225 skipped. The single failure
+  was the build coverage test's stale expected target operation count (302
+  instead of 303), not a module/API failure. Updated that existing assertion;
+  targeted confirmation and final full verification passed as recorded below.
+- `.\build.ps1 -Task Test -TestSuite Infrastructure -Tag 'ApiCoverage'`:
+  passed 3, failed 0; confirms the corrected operation-count assertion.
+- Final `.\build.ps1`: passed 5034, failed 0, skipped 1225, not selected 0;
+  mapped public/private source coverage 94.71% (4511/4763 instructions).
+- First approved `.\build.ps1 -Task Test -TestSuite Integration` on final 4.0.1:
+  passed 676, failed 1, skipped 10, not selected 0. All three new contribution
+  cases passed, including typed 64-bit counts, pipeline album objects and an
+  empty album; cleanup suites did not fail.
+- Separately approved `.\build.ps1 -Task Test -TestSuite Integration -Tag 'Set-IMTag'`:
+  all 9 selected tests passed unchanged, with cleanup successful.
+- The full-run failure was `Tag.Set-IMTag.Removes a tag from an asset`: successful
+  per-asset mutation response, then the removed tag remained visible after the
+  existing 10-second bound. Request/response contract and source are unchanged.
+  Upstream source has concurrent metadata/tag processing, but this run does not
+  prove the exact race; no timeout increase or production workaround was made.
+- The maintainer confirmed long-standing open upstream issues about lost API
+  tag assignments and approved skipping **all four live association mutation
+  scenarios**, retaining tag CRUD and all unit tests. No issue URL was supplied.
+  Explicit `-Skip` markers and rationale are in `tests/Integration/Tag.tests.ps1`;
+  these are live-evidence gaps, not new endpoint exclusions. Revisit next upgrade.
+- `.\build.ps1 -Task Test -TestSuite Infrastructure -Tag 'TagIntegration','PluginIntegration'`:
+  passed 5, failed 0. AST validation confirms exactly four explicit association
+  skips and no syntax errors.
+- Final separately approved `.\build.ps1 -Task Test -TestSuite Integration`:
+  **673 passed, 0 failed, 14 skipped, not selected 0** on final 4.0.1.
+  All three contribution scenarios passed again; no failed cleanup/container
+  suites. Apart from the approved test skips, executable module code is unchanged
+  from the successful full local verification.
+- The 14 live skips comprise the four approved association mutation cases plus
+  ten existing scenarios: person/tag asset filters (2), partner timeline (1),
+  existing-passkey retrieval (1), person-thumbnail exports (2), server license
+  (1), profile-picture exports (2), and workflow-log entries (1).
+- Raw live logs and NUnit XML remain private. Report destinations above are
+  redacted; target specs, selectors and all test commands are recorded explicitly.
+
+## Commits and release handoff
+
+- `b032053 docs(api): record verified Immich 4.0.1 inputs and scope`.
+- `87e9515 feat(album): expose per-user contribution counts`, including the
+  tested target/default updates and maintainer-approved live skips.
+  Its footer is `Release-As: 4.0.1`.
+- This assessment, final ledgers and reusable process lessons are committed
+  separately as documentation. No release-enabling empty commit is necessary:
+  the target has a genuine implemented feature.
+
+Tracked release metadata, source manifest template, release configuration and
+changelog are unchanged. Local builds still identify the module as the tracked
+4.0.0 version; Release Please, not API implementation, prepares the new version.
+Other supported PowerShell/platform combinations remain CI checks.
+
+The maintainer should review and merge the upgrade commits preserving the
+feature subject and `Release-As` footer, run the trusted-main integration gate,
+then prepare beta and verify its generated version/notes before publication.
+Promote that published beta to stable only with no intervening application
+commits on `main`. The prior cross-repository documentation checkout/token
+problem was not changed or revalidated by this API upgrade.
 
 ## Process learning
 
@@ -70,6 +150,20 @@ Record exact results and skipped scenarios here; no live claim yet.
 bug fixes. The verified 4.0.1 parsed spec revealed album contributions and
 metadata-only deprecation annotations; full structural comparison avoided both
 assuming no API work and repeating unchanged 4.0.0 mapping reviews.
+
+The existing comparison command falsely classified identical nullable union
+arrays as changed query types on `search/large-assets`. The complete recursive
+comparison proved they were unchanged; documented this limitation at the
+tool's workflow entry instead of expanding implementation scope.
+
+The first full verification caught a numeric target-count assertion missed by
+searching only for the old version string. Updated 302 to the reconciled 303
+and added the coverage contract test to the workflow's target-update checklist.
+
+Do not repeatedly rerun a known upstream race or conceal it with a longer
+timeout. Preserve the observed failure and unchanged targeted pass, ask the
+maintainer about known upstream reports, and record narrowly approved live
+skips separately from endpoint/contract coverage.
 
 PR creation/review/merge, beta preparation and stable promotion remain with the
 maintainer. No push, PR creation, tag or publication is authorized.

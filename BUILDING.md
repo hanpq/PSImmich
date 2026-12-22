@@ -22,6 +22,33 @@ Import the generated module from `output/PSImmich/<version>/` to try it locally.
 
 Local tests run unit, QA and infrastructure suites by default. Use `-Task Test -TestSuite Module` for unit/QA tests or `-Task Test -TestSuite Infrastructure` for build/release tests. For a subset of module tests, add `-Tag`, for example `-Task Test -TestSuite Module -Tag 'Get-IMStack','New-IMStack'`; each unit Describe is tagged with `Unit` and its cmdlet name. Tag-filtered runs skip coverage. Run `-Task Test -TestSuite Integration` against a live Immich instance after setting `PSIMMICHURI`, `PSIMMICHAPIKEY`, `PSIMMICHUSER` and `PSIMMICHPASSWORD`. CI runs module tests with coverage across all supported platforms and infrastructure tests once on Linux PowerShell 7; it does not run live integration tests. Release publishing runs the module suite.
 
+### Efficient upgrade validation
+
+Use focused, combined tags while implementing, then one final `.\build.ps1`;
+that final command already rebuilds and runs all local suites. Separate Build,
+Module and Infrastructure runs before it usually repeat the same work.
+Run build commands sequentially because they share the output directory.
+
+Useful shortcuts, rather than a tool allow/deny list:
+
+- Generate from the explicitly verified target with
+  `.\tools\New-ImmichApiLayer.ps1 -SpecPath .\api\api.<version>.json`; use the
+  same command with `-Check` to confirm reproducibility without rewriting.
+- Run `.\tools\Get-ImmichApiCoverage.ps1 -SpecPath .\api\api.<version>.json`
+  for reference coverage, not contract parity. A full recursive parsed-spec
+  comparison can resolve false positives such as identical nullable union
+  types reported as modified by the older spec comparison tool.
+- Save lengthy output to a private scratch log and read its summary or the
+  specific failed test, rather than repeating the command. Do not publish raw
+  live logs or NUnit XML; they can contain credentials.
+- Carry forward a prior upgrade's concrete reviews when both the complete
+  contract and reviewed code are proven unchanged. Still review behavior
+  changes and run final local and authorized live validation for the new target.
+
+When a relevant mistake is understood, record the verified cause, correction
+and prevention in the target assessment immediately. Update the workflow at
+the point of use when the lesson is reusable; replace stale instructions.
+
 ### Manual live integration gate
 
 Before publishing a beta, run **Actions > Immich integration > Run workflow**
@@ -120,8 +147,15 @@ The build uses these pinned dependencies from `output/RequiredModules`; you do n
 - Live integration tests use a dedicated `Integration` suite and a manually dispatched workflow with Immich credentials. Default local verification and automatic CI exclude the live suite.
 - The legacy README test-count badge and its update task were removed. The module is published to the PowerShell Gallery and optionally ProGet, with Linux, macOS, Windows PowerShell 7 and Windows PowerShell 5.1 CI targets.
 
-Release metadata starts at the last published stable release, 2.3.1. The previously listed 2.3.2 changes are staged under the planned 2.3.3 heading in the Unreleased section. To skip the unpublished 2.3.2 release, put a `Release-As: 2.3.3` footer on the **next releasable** `fix:` commit (not the migration commit). Release Please generates notes from the commits since 2.3.1, not from manually staged changelog text; review its first beta PR to confirm the version and notes before merging.
+Read the current release metadata instead of assuming a historical baseline.
+If an agreed target differs from the normal Conventional Commit increment,
+put a `Release-As: <target-version>` footer on the real releasable `feat:`,
+`fix:` or `perf:` commit. For example, a small upstream patch can add a feature
+without requiring a module minor-version increase. Do not add a dummy feature
+or hand-edit metadata; verify the generated beta PR version and notes.
 
-On this workstation, Desktop validation fails before tests because .NET Framework refuses to load the pinned PSScriptAnalyzer DLL from the D: drive (0x80131515, interpreted as a network location). PowerShell 7 module validation currently reports eight unrelated QA failures: six public cmdlets without unit-test blocks, and analyzer warnings on `Get-IMUserStatistics` and `Set-IMQueue`. The infrastructure suite passes.
+Keep current platform-specific blockers and failure counts in the target
+assessment with exact commands and causes, rather than carrying historical
+workstation failures forward as the expected build result.
 
 Pipeline kit: hanpq/PSLogs@ca723099f0daee74603a2168df589e95f07bed34

@@ -113,6 +113,17 @@ function Get-IMAsset {
 5. **Handle Test Failures Promptly**: Don't proceed with new development if tests are failing - fix them first
 
 Run `build.ps1` invocations sequentially: they rebuild the same output directory and concurrent runs can interfere.
+Use combined targeted tags during implementation and one final `.\build.ps1`;
+do not precede it with redundant full Build/Module/Infrastructure runs.
+Carry forward prior upgrade reviews only after proving both the complete
+contract and reviewed code unchanged; record the exact evidence in the new
+assessment and rerun current validation.
+
+During upgrades, record relevant mistakes as soon as their cause is verified:
+cause, correction, prevention and supporting command/test. Put reusable
+guidance and successful tool/command shortcuts at the workflow's point of use,
+replacing stale instructions rather than adding prohibitions. Reuse existing
+inventories, logs and completed results while their inputs remain unchanged.
 
 #### Common Test Failure Patterns and Solutions
 - **Mock Parameter Mismatches**: Check `ParameterFilter` blocks match actual mock parameter names (e.g., `$Name` vs `$CommandName`)

@@ -110,6 +110,9 @@ Capture console output separately. In the current implementation:
 - `-IncludeSchemas` is accepted but unused; it does **not** compare DTO schemas.
 - Parameter comparison is limited to names, required flags, direct types and
   descriptions. It does not establish request/response contract parity.
+- Nullable union types can be falsely reported as changed even when both sides
+  print the same type array. Confirm such findings with the complete parsed
+  structural comparison before adding implementation work.
 
 Independently enumerate all eight OpenAPI HTTP methods under `paths`: `get`,
 `put`, `post`, `delete`, `options`, `head`, `patch` and `trace`. Do not assume
@@ -124,7 +127,7 @@ an implemented and tested batch, an explicit exclusion with a reason approved by
 the maintainer, or a `blocked` row with an owner. Do not start implementation
 until every entry has a ledger row (section 4). The comparison is a starting
 point, not proof: it does not compare DTO schemas, so also run the inventory in
-section 4.5.
+section 4.
 
 Route coverage, from the generated internal layer (`source/private/api`, one
 function per operation). It is a static reference check, not a parameter check:
@@ -198,6 +201,13 @@ authentication, streaming, sync, and internal endpoints with the user rather
 than excluding them just to improve a badge. If another cmdlet provides the
 feature, name it and test equivalent behavior; document that direct endpoint
 coverage is still excluded. Report both full-API and agreed-scope gaps.
+
+For a patch upgrade, reuse the previous concrete mapping/test review only when
+a complete recursive spec comparison proves the contract unchanged (including
+transitive schemas and global security) and Git confirms the reviewed source,
+tests and tools have not changed. Record that provenance per carried-forward
+row, review release-note behavior separately, and rerun current validation.
+Patch release notes alone cannot establish that there are no API changes.
 
 For every changed **and unchanged** endpoint used by the module:
 
@@ -308,13 +318,17 @@ high-impact tests. Use disposable test resources; never mutate unrelated data.
 Follow [BUILDING.md](../../../BUILDING.md), not obsolete Sampler commands:
 
 ```powershell
-.\build.ps1 -Task Build
-.\build.ps1 -Task Test -TestSuite Module
-.\build.ps1 -Task Test -TestSuite Infrastructure
+# During implementation: select the affected cmdlet tags together.
+.\build.ps1 -Task Test -TestSuite Module -Tag 'Get-IMAlbum'
+# After implementation: one complete local verification.
 .\build.ps1
 ```
 
 `Verify` (the default) builds and runs unit, QA and infrastructure tests.
+There is no need to run separate Build, Module and Infrastructure tasks before
+Verify unless a specific failure requires isolation.
+When changing target defaults, update numeric reconciliation assertions such as
+`tests/Build/ApiCoverage.Tests.ps1` as well as version-named spec references.
 `-Tasks`, `-PesterPath`, and task `pack` are not supported.
 For targeted unit tests, use `.\build.ps1 -Task Test -TestSuite Module -Tag '<cmdlet>'`
 (multiple tags: `-Tag 'A','B'`). Each Describe is tagged `Unit` and its cmdlet name.
@@ -347,6 +361,11 @@ Live integration rules (mandatory when a live instance is used):
 - For tag association tests, wait for the specific association to appear
   before removing it, then poll for its absence with a bounded timeout. Check
   per-asset API results and report timeouts rather than silently retrying writes.
+- If an unresolved upstream issue prevents reliable live validation, obtain
+  maintainer approval for explicit, narrowly scoped skips. Record the observed
+  failure, approval, reason and issue link if available in the assessment;
+  retain unit contracts and unrelated live scenarios. Revisit the skips on the
+  next upgrade. A live skip is not an API exclusion or proof of behavior.
 - Do not send credentials or demo-instance details to third-party services or
   commit them to the repository.
 
@@ -399,7 +418,7 @@ states each one with evidence:
    successor (a replacement that the spec or release notes present as its
    successor) or retained with a recorded reason. Deprecation is not an
       instruction to delete.
-5. `.\build.ps1 -Task Build` and `.\build.ps1 -Task Test -TestSuite Module` pass,
+5. Full `.\build.ps1` verification (build, module and infrastructure tests) passes,
    apart from failures recorded as pre-existing with their cause.
 6. Live integration tests pass against an authorized target-version demo
    instance, run one at a time, with state restored afterwards.
@@ -450,6 +469,13 @@ cause, effective solution and supporting command/test. Promote durable lessons
 into this workflow, replacing outdated guidance rather than accumulating
 contradictions. Keep counts, work status and version-specific mappings in the
 assessment, not in always-on Copilot instructions.
+
+Do this during the upgrade when a relevant mistake or inefficient attempt is
+understood, not only at the end. Add a short prevention rule or proven command
+shortcut at its point of use; do not turn one failure into a tool prohibition.
+Reuse captured inventories, completed test results and existing logs unless
+inputs changed. Inspect a failed test's report before rerunning discovery or
+requesting another live run.
 
 The handoff should identify the upgrade branch, batch commits and user-facing
 summaries, next actionable batch, blockers, exact tests run and remaining scope
