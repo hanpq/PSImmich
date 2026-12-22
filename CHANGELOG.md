@@ -3,6 +3,52 @@
 The format is based on and uses the types of changes according to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0](https://github.com/hanpq/PSImmich/compare/v3.4.1...v4.0.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* **user:** Get-IMUser -Me now returns UserAdminResponseDto instead of UserResponseDto, preserving the full current-user API response including quota, status, storage and license fields.
+
+* **asset:** Supplying Copy-IMAssetInfo -Metadata now raises an actionable error because the API does not support copying metadata. Use -Favorite when copying favorite state is intended.
+
+* **server:** Get-IMServer -StorageTemplateOptions now requires adminConfig.read instead of systemConfig.read. Template previews require adminConfig.update.
+
+* **api:** uploads reject unsupported IsOffline, IsReadOnly and LibraryId fields instead of sending invalid requests. Search uses target-version cursors, queue status no longer accepts paused, and user/shared-link passwords must be nonempty when supplied.
+
+* **api:** generated API contracts target Immich 4.0.0. Update routes use PATCH where required; nullable response values remain null instead of sentinel values, and large counters use 64-bit integers.
+
+### Features
+
+* **notification:** discover Apprise tags and test delivery ([133cc3f](https://github.com/hanpq/PSImmich/commit/133cc3f590612b980b9466094332b7ef4360db03))
+
+* **server:** inspect configuration sources and preview storage paths ([3e761fa](https://github.com/hanpq/PSImmich/commit/3e761fa696a2bd4ae95c0d27808be0fe2197448c))
+
+* **tag:** query and remove asset-tag associations ([9bbe2d2](https://github.com/hanpq/PSImmich/commit/9bbe2d2c4135e424728941a9ffa0442858a9a663))
+
+### Bug Fixes
+
+* **album:** honor WhatIf for user association changes ([f2f374c](https://github.com/hanpq/PSImmich/commit/f2f374c216f5cd5fc5696a0b9752cf32ec100da9))
+
+* **api:** migrate uploads, searches and update parameters ([d598dc8](https://github.com/hanpq/PSImmich/commit/d598dc8154fcbb2bf7fe04851cf98525ede3bc89))
+
+* **api:** preserve absent optional response values ([8115629](https://github.com/hanpq/PSImmich/commit/81156299a9c207599e9376ad66e2576a0de8fe84))
+
+* **api:** preserve nullable request fields and unnamed workflows ([3c75c60](https://github.com/hanpq/PSImmich/commit/3c75c60338c5cac61c90bdd8a912e01301165e83))
+
+* **api:** preserve nullable responses and large counters ([915344c](https://github.com/hanpq/PSImmich/commit/915344c1433ab951194584c1d0bdd335475d72f1))
+
+* **api:** require library owners and retrieve complete people results ([ab2380c](https://github.com/hanpq/PSImmich/commit/ab2380c8622c677107fa3500203ac14c601d8ccd))
+
+* **asset:** align copied asset properties with the API ([ad64ee6](https://github.com/hanpq/PSImmich/commit/ad64ee6369ba2430b9583855bb7194efb5e63f71))
+
+* **asset:** preserve coordinate precision and validate metadata objects ([8fc3f33](https://github.com/hanpq/PSImmich/commit/8fc3f33bd9774cdc11073d1ea7058be9fe5713d5))
+
+* **notification:** include Apprise tag discovery command ([1f90caa](https://github.com/hanpq/PSImmich/commit/1f90caa9f92530fa73182d85e041c92fb81ba5c2))
+
+* **search:** exclude locked assets from largest-asset queries ([b193e76](https://github.com/hanpq/PSImmich/commit/b193e767ee454a1b78484008c171f848826fd9cf))
+
+* **user:** retain complete profiles and nullable account fields ([5d7e0b4](https://github.com/hanpq/PSImmich/commit/5d7e0b467b3bd920050b41208e1259c2d1363fef))
+
 ## [4.0.0-beta001](https://github.com/hanpq/PSImmich/compare/v3.4.1...v4.0.0-beta001) (2026-12-21)
 
 
